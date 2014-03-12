@@ -1,6 +1,6 @@
 Name:          mutter
 Version:       3.8.4
-Release:       2%{?dist}
+Release:       10%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 Group:         User Interface/Desktops
@@ -9,6 +9,20 @@ License:       GPLv2+
 Source0:       http://download.gnome.org/sources/%{name}/3.8/%{name}-%{version}.tar.xz
 
 Patch0: 0001-shaped-texture-Use-nearest-pixel-interpolation-if-th.patch
+# https://bugzilla.gnome.org/show_bug.cgi?id=719669
+Patch1: MetaWindowGroup-fix-paint-volume.patch
+
+Patch10: 0001-background-Allow-using-sliced-textures-for-file-base.patch
+
+Patch20: mutter-translation-updates.patch
+
+Patch30: 0001-core-Add-minimal-handling-of-touch-events.patch
+
+# https://bugzilla.redhat.com/show_bug.cgi?id=1067456
+Patch40: 0001-background-don-t-save-pixbuf-in-user-data.patch
+Patch41: 0001-workspace-Add-missing-chain-up-for-finalize.patch
+
+Patch50: deal-more-gracefully-with-oversized-windows.patch
 
 BuildRequires: clutter-devel >= 1.13.5
 BuildRequires: pango-devel
@@ -66,6 +80,13 @@ utilities for testing Metacity/Mutter themes.
 %prep
 %setup -q
 %patch0 -p1 -b .software-rendering-performance
+%patch1 -p1 -b .window-group-paint-volume
+%patch10 -p1 -b .sliced-backgrounds
+%patch20 -p2 -b .translation-updates
+%patch30 -p1 -b .minimal-touch-support
+%patch40 -p1 -b .dont-save-pixbuf-in-userdata
+%patch41 -p1 -b .plug-minor-memory-leak
+%patch50 -p1 -b .deal-with-oversized-windows
 
 %build
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
@@ -136,6 +157,42 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %exclude %{_datadir}/gtk-doc
 
 %changelog
+* Tue Mar 11 2014 Florian Müllner <fmuellner@redhat.com> - 3.8.4-10
+- Fix crash when encountering over-sized windows
+  Resolves: #1027832
+
+* Tue Mar 11 2014 Florian Müllner <fmuellner@redhat.com> - 3.8.4-10
+- Backport another minor memory leak fix
+  Resolves: #1067456
+
+* Tue Mar 11 2014 Debarshi Ray <rishi@fedoraproject.org> - 3.8.4-9
+- Do not save pixbuf in user data
+  Resolves: #1067456
+
+* Wed Feb 12 2014 Carlos Garnacho <cgarnach@redhat.com> - 3.8.4-8
+- Fix window dragging on touchscreens
+  Resolves: #1051006
+
+* Tue Feb 11 2014 Owen Taylor <otaylor@redhat.com> - 3.8.4-7
+- Add an upstream patch that fixes a bug with left-over window
+  shadows that show up when we add patches to Clutter to stop
+  redrawing the entire screen on every window move.
+  Resolves: rhbz#1063984
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 3.8.4-6
+- Mass rebuild 2014-01-24
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 3.8.4-5
+- Mass rebuild 2013-12-27
+
+* Thu Nov 28 2013 Florian Müllner <fmuellner@redhat.com> - 3.8.4-4
+- Include translation updates
+  Resolves: rhbz#1030369
+
+* Mon Nov 11 2013 Florian Müllner <fmuellner@redhat.com> - 3.8.4-3
+- Backport allowing sliced textures for large backgrounds
+  Resolves: rhbz#1028586
+
 * Thu Oct 31 2013 Florian Müllner <fmuellner@redhat.com> - 3.8.4-2
 - Backport performance improvements for software rendering from 3.10
 

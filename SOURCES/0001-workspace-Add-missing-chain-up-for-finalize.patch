@@ -1,0 +1,25 @@
+From 2a4678ecee0839f9efe12f169002c3d19c1a40fa Mon Sep 17 00:00:00 2001
+From: Pavel Vasin <rat4vier@gmail.com>
+Date: Sat, 14 Sep 2013 16:18:02 +0400
+Subject: [PATCH] workspace: Add missing chain-up for finalize()
+
+https://bugzilla.gnome.org/show_bug.cgi?id=708070
+---
+ src/core/workspace.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/core/workspace.c b/src/core/workspace.c
+index d2c1552..e5da6d2 100644
+--- a/src/core/workspace.c
++++ b/src/core/workspace.c
+@@ -78,6 +78,7 @@ static void
+ meta_workspace_finalize (GObject *object)
+ {
+   /* Actual freeing done in meta_workspace_remove() for now */
++  G_OBJECT_CLASS (meta_workspace_parent_class)->finalize (object);
+ }
+ 
+ static void
+-- 
+1.9.0
+
