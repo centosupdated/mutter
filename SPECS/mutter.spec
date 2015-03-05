@@ -1,6 +1,6 @@
 Name:          mutter
 Version:       3.8.4
-Release:       10%{?dist}
+Release:       16%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 Group:         User Interface/Desktops
@@ -11,6 +11,7 @@ Source0:       http://download.gnome.org/sources/%{name}/3.8/%{name}-%{version}.
 Patch0: 0001-shaped-texture-Use-nearest-pixel-interpolation-if-th.patch
 # https://bugzilla.gnome.org/show_bug.cgi?id=719669
 Patch1: MetaWindowGroup-fix-paint-volume.patch
+Patch2: 0001-window-Fix-delayed-mouse-mode-on-X.patch
 
 Patch10: 0001-background-Allow-using-sliced-textures-for-file-base.patch
 
@@ -23,8 +24,22 @@ Patch40: 0001-background-don-t-save-pixbuf-in-user-data.patch
 Patch41: 0001-workspace-Add-missing-chain-up-for-finalize.patch
 
 Patch50: deal-more-gracefully-with-oversized-windows.patch
+Patch51: vertical-monitor-layouts.patch
+Patch52: preserve-monitor.patch
 
-BuildRequires: clutter-devel >= 1.13.5
+Patch61: 0001-Add-a-framework-for-restarting-the-compositor-with-n.patch
+Patch62: 0002-Add-support-for-quad-buffer-stereo.patch
+Patch63: 0003-Fix-windows-walking-up-the-screen-on-restart.patch
+Patch64: 0004-Leave-windows-in-place-on-a-crash-respawn.patch
+
+# Backport: https://bugzilla.gnome.org/show_bug.cgi?id=734400
+Patch65: 0001-MetaTextureTower-actually-mark-revalidated-levels-as.patch
+
+%define clutter_version 1.14.4-10
+%define cogl_version 1.14.0-6
+
+BuildRequires: clutter-devel >= %{clutter_version}
+BuildRequires: cogl-devel >= %{cogl_version}
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
 BuildRequires: gtk3-devel >= 3.3.3
@@ -50,6 +65,8 @@ BuildRequires: gsettings-desktop-schemas-devel
 # an ABI change.
 Conflicts: gnome-shell < 3.7.2
 
+Requires: cogl >= %{cogl_version}
+Requires: clutter >= %{clutter_version}
 Requires: control-center-filesystem
 Requires: startup-notification
 Requires: dbus-x11
@@ -81,12 +98,22 @@ utilities for testing Metacity/Mutter themes.
 %setup -q
 %patch0 -p1 -b .software-rendering-performance
 %patch1 -p1 -b .window-group-paint-volume
+%patch2 -p1 -b .fix-delayed-mouse-mode
 %patch10 -p1 -b .sliced-backgrounds
 %patch20 -p2 -b .translation-updates
 %patch30 -p1 -b .minimal-touch-support
 %patch40 -p1 -b .dont-save-pixbuf-in-userdata
 %patch41 -p1 -b .plug-minor-memory-leak
 %patch50 -p1 -b .deal-with-oversized-windows
+%patch51 -p1 -b .improve-vertical-monitor-layouts
+%patch52 -p1 -b .preserve-monitor
+
+%patch61 -p1 -b .stereo1
+%patch62 -p1 -b .stereo2
+%patch63 -p1 -b .stereo3
+%patch64 -p1 -b .stereo4
+
+%patch65 -p1 -b .texture-tower
 
 %build
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
@@ -135,6 +162,7 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %doc %{_mandir}/man1/mutter-message.1.gz
 %{_bindir}/mutter
 %{_bindir}/mutter-message
+%{_libexecdir}/mutter-restart-helper
 %{_datadir}/applications/*.desktop
 %{_datadir}/gnome/wm-properties/mutter-wm.desktop
 %{_datadir}/mutter
@@ -157,6 +185,27 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %exclude %{_datadir}/gtk-doc
 
 %changelog
+* Wed Jan 14 2015 Florian Müllner <fmuellner@redhat.com> - 3.8.4.16
+- Fix window placement regression
+  Resolves: rhbz#1153641
+
+* Thu Nov 13 2014 Florian Müllner <fmuellner@redhat.com> - 3.8.4-15
+- Fix delayed mouse mode
+  Resolves: rhbz#1149585
+
+* Thu Oct 09 2014 Florian Müllner <fmueller@redhat.com> - 3.8.4-14
+- Preserve window placement on monitor changes
+  Resolves: rhbz#1126754
+
+* Thu Oct 09 2014 Florian Müllner <fmueller@redhat.com> - 3.8.4-13
+- Improve handling of vertical monitor layouts
+  Resolves: rhbz#1108322
+
+* Thu Jul 17 2014 Owen Taylor <otaylor@redhat.com> 3.8.4-13
+- Add patches for quadbuffer stereo suppport
+  Fix a bad performance problem drawing window thumbnails
+  Resolves: rhbz#861507
+
 * Tue Mar 11 2014 Florian Müllner <fmuellner@redhat.com> - 3.8.4-10
 - Fix crash when encountering over-sized windows
   Resolves: #1027832
