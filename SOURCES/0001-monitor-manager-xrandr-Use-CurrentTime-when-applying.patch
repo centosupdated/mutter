@@ -1,0 +1,64 @@
+From 016b8f5b4ac4631538061e29d7c3c4adb2122166 Mon Sep 17 00:00:00 2001
+From: Rui Matos <tiagomatos@gmail.com>
+Date: Thu, 16 Oct 2014 13:28:46 +0200
+Subject: [PATCH] monitor-manager-xrandr: Use CurrentTime when applying
+ configurations
+
+This is what the xrandr CLI tool does and will allow us to do less
+work when we get RRScreenChangeNotify events.
+
+https://bugzilla.gnome.org/show_bug.cgi?id=738630
+---
+ src/backends/x11/meta-monitor-manager-xrandr.c | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/src/backends/x11/meta-monitor-manager-xrandr.c b/src/backends/x11/meta-monitor-manager-xrandr.c
+index 4f2590e..a5251fe 100644
+--- a/src/backends/x11/meta-monitor-manager-xrandr.c
++++ b/src/backends/x11/meta-monitor-manager-xrandr.c
+@@ -57,7 +57,6 @@ struct _MetaMonitorManagerXrandr
+ 
+   Display *xdisplay;
+   XRRScreenResources *resources;
+-  int time;
+   int rr_event_base;
+   int rr_error_base;
+ };
+@@ -413,7 +412,6 @@ meta_monitor_manager_xrandr_read_current (MetaMonitorManager *manager)
+     return;
+ 
+   manager_xrandr->resources = resources;
+-  manager_xrandr->time = resources->configTimestamp;
+   manager->n_outputs = resources->noutput;
+   manager->n_crtcs = resources->ncrtc;
+   manager->n_modes = resources->nmode;
+@@ -747,7 +745,7 @@ meta_monitor_manager_xrandr_apply_configuration (MetaMonitorManager *manager,
+           XRRSetCrtcConfig (manager_xrandr->xdisplay,
+                             manager_xrandr->resources,
+                             (XID)crtc->crtc_id,
+-                            manager_xrandr->time,
++                            CurrentTime,
+                             0, 0,
+                             None,
+                             RR_Rotate_0,
+@@ -777,7 +775,7 @@ meta_monitor_manager_xrandr_apply_configuration (MetaMonitorManager *manager,
+       XRRSetCrtcConfig (manager_xrandr->xdisplay,
+                         manager_xrandr->resources,
+                         (XID)crtc->crtc_id,
+-                        manager_xrandr->time,
++                        CurrentTime,
+                         0, 0,
+                         None,
+                         RR_Rotate_0,
+@@ -860,7 +858,7 @@ meta_monitor_manager_xrandr_apply_configuration (MetaMonitorManager *manager,
+           ok = XRRSetCrtcConfig (manager_xrandr->xdisplay,
+                                  manager_xrandr->resources,
+                                  (XID)crtc->crtc_id,
+-                                 manager_xrandr->time,
++                                 CurrentTime,
+                                  crtc_info->x, crtc_info->y,
+                                  (XID)mode->mode_id,
+                                  meta_monitor_transform_to_xrandr (crtc_info->transform),
+-- 
+2.4.3
+

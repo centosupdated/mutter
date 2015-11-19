@@ -1,50 +1,55 @@
+%global clutter_version 1.19.6-3
+
 Name:          mutter
-Version:       3.8.4
-Release:       16%{?dist}
+Version:       3.14.4
+Release:       17%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 Group:         User Interface/Desktops
 License:       GPLv2+
 #VCS:          git:git://git.gnome.org/mutter
-Source0:       http://download.gnome.org/sources/%{name}/3.8/%{name}-%{version}.tar.xz
+URL:           http://www.gnome.org
+Source0:       http://download.gnome.org/sources/%{name}/3.14/%{name}-%{version}.tar.xz
 
-Patch0: 0001-shaped-texture-Use-nearest-pixel-interpolation-if-th.patch
-# https://bugzilla.gnome.org/show_bug.cgi?id=719669
-Patch1: MetaWindowGroup-fix-paint-volume.patch
-Patch2: 0001-window-Fix-delayed-mouse-mode-on-X.patch
+Patch0: deal-more-gracefully-with-oversized-windows.patch
 
-Patch10: 0001-background-Allow-using-sliced-textures-for-file-base.patch
+Patch1: remove-xkbcommon-dep.patch
 
-Patch20: mutter-translation-updates.patch
+Patch2: support-suggested-output-position.patch
 
-Patch30: 0001-core-Add-minimal-handling-of-touch-events.patch
+Patch3: 0001-stack-Don-t-try-to-focus-hidden-windows.patch
 
-# https://bugzilla.redhat.com/show_bug.cgi?id=1067456
-Patch40: 0001-background-don-t-save-pixbuf-in-user-data.patch
-Patch41: 0001-workspace-Add-missing-chain-up-for-finalize.patch
+Patch4: support-headless-mode.patch
 
-Patch50: deal-more-gracefully-with-oversized-windows.patch
-Patch51: vertical-monitor-layouts.patch
-Patch52: preserve-monitor.patch
+# coverity fixes
+Patch5: 0001-Monitor-config-Fix-a-copy-paste-error.patch
+Patch6: 0002-feedback-actor-Fix-a-typo.patch
 
-Patch61: 0001-Add-a-framework-for-restarting-the-compositor-with-n.patch
-Patch62: 0002-Add-support-for-quad-buffer-stereo.patch
-Patch63: 0003-Fix-windows-walking-up-the-screen-on-restart.patch
-Patch64: 0004-Leave-windows-in-place-on-a-crash-respawn.patch
+Patch7: 0001-events-Don-t-use-XIEvent-serial-numbers.patch
 
-# Backport: https://bugzilla.gnome.org/show_bug.cgi?id=734400
-Patch65: 0001-MetaTextureTower-actually-mark-revalidated-levels-as.patch
+Patch8: 0001-window-Remove-fullscreen_after_placement-special-cas.patch
 
-%define clutter_version 1.14.4-10
-%define cogl_version 1.14.0-6
+Patch9: fix-nvidia-screen-flickering.patch
+
+Patch10: 0001-monitor-manager-Fix-the-max-potential-number-of-logi.patch
+
+Patch11: 0001-monitor-manager-xrandr-Use-CurrentTime-when-applying.patch
+Patch12: 0001-monitor-manager-xrandr-Work-around-spurious-hotplugs.patch
+
+Patch13: 0001-session-Fix-crash-when-saving-sticky-windows.patch
+
+Patch14: 0001-monitor-manager-xrandr-Be-more-robust-when-reading-X.patch
+Patch15: 0002-monitor-manager-xrandr-Ignore-outputs-without-modes.patch
+Patch16: 0003-window-Properly-update-window-monitor-for-the-deskto.patch
+Patch17: 0004-monitor-manager-xrandr-Force-an-update-when-resuming.patch
 
 BuildRequires: clutter-devel >= %{clutter_version}
-BuildRequires: cogl-devel >= %{cogl_version}
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
-BuildRequires: gtk3-devel >= 3.3.3
+BuildRequires: gnome-desktop3-devel
+BuildRequires: gtk3-devel >= 3.9.11
 BuildRequires: pkgconfig
-BuildRequires: gobject-introspection-devel
+BuildRequires: gobject-introspection-devel >= 1.41.0
 BuildRequires: libSM-devel
 BuildRequires: libX11-devel
 BuildRequires: libXdamage-devel
@@ -53,20 +58,26 @@ BuildRequires: libXrandr-devel
 BuildRequires: libXrender-devel
 BuildRequires: libXcursor-devel
 BuildRequires: libXcomposite-devel
+BuildRequires: libxcb-devel
+BuildRequires: libxkbfile-devel
+BuildRequires: pam-devel
+BuildRequires: upower-devel
+BuildRequires: xkeyboard-config-devel
 BuildRequires: zenity
-BuildRequires: gnome-doc-utils
 BuildRequires: desktop-file-utils
 # Bootstrap requirements
 BuildRequires: gtk-doc gnome-common intltool
 BuildRequires: libcanberra-devel
 BuildRequires: gsettings-desktop-schemas-devel
 
-# Make sure this can't be installed with an old gnome-shell build because of
-# an ABI change.
-Conflicts: gnome-shell < 3.7.2
+Obsoletes: mutter-wayland < 3.13.0
+Obsoletes: mutter-wayland-devel < 3.13.0
 
-Requires: cogl >= %{cogl_version}
-Requires: clutter >= %{clutter_version}
+# Make sure yum updates gnome-shell as well; otherwise we might end up with
+# broken gnome-shell installations due to mutter ABI changes.
+Conflicts: gnome-shell < 3.14.1
+
+Requires: clutter%{?_isa} >= %{clutter_version}
 Requires: control-center-filesystem
 Requires: startup-notification
 Requires: dbus-x11
@@ -79,16 +90,15 @@ using the Clutter toolkit with solid window-management logic inherited
 from the Metacity window manager.
 
 While Mutter can be used stand-alone, it is primarily intended to be
-used as the display core of a larger system such as gnome-shell or
-Moblin. For this reason, Mutter is very extensible via plugins, which
-are used both to add fancy visual effects and to rework the window
-management behaviors to meet the needs of the environment.
+used as the display core of a larger system such as GNOME Shell. For
+this reason, Mutter is very extensible via plugins, which are used both
+to add fancy visual effects and to rework the window management
+behaviors to meet the needs of the environment.
 
 %package devel
 Summary: Development package for %{name}
 Group: Development/Libraries
-Requires: %{name} = %{version}-%{release}
-Requires: pkgconfig
+Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %description devel
 Header files and libraries for developing Mutter plugins. Also includes
@@ -96,30 +106,31 @@ utilities for testing Metacity/Mutter themes.
 
 %prep
 %setup -q
-%patch0 -p1 -b .software-rendering-performance
-%patch1 -p1 -b .window-group-paint-volume
-%patch2 -p1 -b .fix-delayed-mouse-mode
-%patch10 -p1 -b .sliced-backgrounds
-%patch20 -p2 -b .translation-updates
-%patch30 -p1 -b .minimal-touch-support
-%patch40 -p1 -b .dont-save-pixbuf-in-userdata
-%patch41 -p1 -b .plug-minor-memory-leak
-%patch50 -p1 -b .deal-with-oversized-windows
-%patch51 -p1 -b .improve-vertical-monitor-layouts
-%patch52 -p1 -b .preserve-monitor
-
-%patch61 -p1 -b .stereo1
-%patch62 -p1 -b .stereo2
-%patch63 -p1 -b .stereo3
-%patch64 -p1 -b .stereo4
-
-%patch65 -p1 -b .texture-tower
+%patch0 -p1 -b .deal-with-oversized-windows
+%patch1 -p1 -b .remove-xkbcommon-dep
+%patch2 -p1 -b .support-suggested-output-position
+%patch3 -p1 -b .dont-focus-hidden-windows
+%patch4 -p1 -b .support-headless-mode
+%patch5 -p1 -b .monitor-config
+%patch6 -p1 -b .feedback-actor
+%patch7 -p1 -b .dont-use-xievent-serials
+%patch8 -p1 -b .fix-initial-fullscreen-placement
+%patch9 -p1 -b .fix-nvidia-screen-flickering
+%patch10 -p1 -b .fix-max-potential-monitors
+%patch11 -p1 -b .fix-randr-apply-timestamp
+%patch12 -p1 -b .workaround-xvnc-spurious-hotplugs
+%patch13 -p1 -b .fix-session-saving-crash
+%patch14 -p1 -b .be-more-robust-reading-xrroutputs
+%patch15 -p1 -b .ignore-outputs-without-modes
+%patch16 -p1 -b .update-desktop-window-monitor
+%patch17 -p1 -b .force-randr-update-on-resume
 
 %build
+autoreconf -vif
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
  %configure --disable-static --enable-compile-warnings=maximum)
 
-SHOULD_HAVE_DEFINED="HAVE_SM HAVE_SHAPE HAVE_RANDR HAVE_STARTUP_NOTIFICATION"
+SHOULD_HAVE_DEFINED="HAVE_SM HAVE_RANDR HAVE_STARTUP_NOTIFICATION"
 
 for I in $SHOULD_HAVE_DEFINED; do
   if ! grep -q "define $I" config.h; then
@@ -135,7 +146,7 @@ done
 make %{?_smp_mflags} V=1
 
 %install
-make install DESTDIR=$RPM_BUILD_ROOT
+%make_install
 
 #Remove libtool archives.
 rm -rf %{buildroot}/%{_libdir}/*.la
@@ -157,34 +168,102 @@ fi
 glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 
 %files -f %{name}.lang
-%doc README AUTHORS COPYING NEWS HACKING doc/theme-format.txt
+%doc COPYING NEWS doc/theme-format.txt
 %doc %{_mandir}/man1/mutter.1.gz
-%doc %{_mandir}/man1/mutter-message.1.gz
 %{_bindir}/mutter
-%{_bindir}/mutter-message
-%{_libexecdir}/mutter-restart-helper
 %{_datadir}/applications/*.desktop
-%{_datadir}/gnome/wm-properties/mutter-wm.desktop
-%{_datadir}/mutter
 %{_libdir}/lib*.so.*
 %{_libdir}/mutter/
+%{_libexecdir}/mutter-restart-helper
 %{_datadir}/GConf/gsettings/mutter-schemas.convert
 %{_datadir}/glib-2.0/schemas/org.gnome.mutter.gschema.xml
+%{_datadir}/glib-2.0/schemas/org.gnome.mutter.wayland.gschema.xml
 %{_datadir}/gnome-control-center/keybindings/50-mutter-*.xml
 
 
 %files devel
-%{_bindir}/mutter-theme-viewer
-%{_bindir}/mutter-window-demo
 %{_includedir}/*
 %{_libdir}/lib*.so
 %{_libdir}/pkgconfig/*
-%doc %{_mandir}/man1/mutter-theme-viewer.1.gz
-%doc %{_mandir}/man1/mutter-window-demo.1.gz
 # exclude as these should be in a devel package (if packaged at all)
 %exclude %{_datadir}/gtk-doc
 
 %changelog
+* Mon Oct 26 2015 Rui Matos <rmatos@redhat.com> - 3.14.4-17
+- Fix a crash when plugging monitors
+  Resolves: #1275215
+- Avoid a critical message when unplugging monitors
+  Resolves: #1275220
+- Fix monitors remaining undetected on resume from suspend
+  Resolves: #1219476
+
+* Fri Oct 16 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-16
+- Fix crash during session saving when saving sticky windows
+  Related: #1272106
+
+* Tue Oct  6 2015 Rui Matos <rmatos@redhat.com> - 3.14.4-15
+- Fix integer sign oversight in the previous patch
+  Related: #1265511
+
+* Tue Oct  6 2015 Rui Matos <rmatos@redhat.com> - 3.14.4-14
+- Add a couple of fixes for Xvnc resolution changes
+  Resolves: #1265511
+
+* Thu Oct 01 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-13
+- Fix a couple more errors in headless mode
+  Related: #1212702
+
+* Fri Sep 04 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-12
+- Fix maximum potential number of monitors
+  Resolves: #1260082
+
+* Thu Sep 03 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-11
+- Fix screen flicking issue with propriertary NVidia drivers
+  Resolves: #1258842
+
+* Thu Jul 30 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-10
+- Fix placement of fullscreen windows
+  Resolves: #1247718
+
+* Fri Jul 24 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-9
+- Fix some more headless-mode warnings
+  Related: #1212702
+
+* Fri Jul 24 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-8
+- Fix focus_serial overflow
+  Resolves: #1236113
+
+* Tue Jul 21 2015 Matthias Clasen <mclasen@redhat.com> - 3.14.4-7
+- Fix coverity spotted bugs
+  Related #1174722
+
+* Fri Jul 17 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-6
+- Fix oversight in headless-mode backport
+  Resolves: #1212702
+
+* Thu Jul 16 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-5
+- Support headless mode
+  Resolves: #1212702
+
+* Fri Jul 10 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-4
+- Don't try to focus hidden windows
+  Related: #1174722
+
+* Thu May 21 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-3
+- support suggested output position
+  Resolves: rhbz#1166319
+
+* Wed May 06 2015 Ray Strode <rstrode@redhat.com> 3.14.4-2
+- rebuild against new gnome-desktop3
+  Related: #1174722
+
+* Tue Mar 24 2015 Florian Müllner <fmuellner@redhat.com> - 3.14.4-1
+- Drop obsolete patches, rebase still relevant one
+
+* Mon Mar 23 2015 Richard Hughes <rhughes@redhat.com> - 3.14.3-1
+- Update to 3.14.3
+- Resolves: #1174722
+
 * Wed Jan 14 2015 Florian Müllner <fmuellner@redhat.com> - 3.8.4.16
 - Fix window placement regression
   Resolves: rhbz#1153641
