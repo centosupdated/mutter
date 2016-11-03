@@ -1,8 +1,8 @@
-%global clutter_version 1.19.6-3
+%global clutter_version 1.20.0-10
 
 Name:          mutter
 Version:       3.14.4
-Release:       17%{?dist}
+Release:       31%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 Group:         User Interface/Desktops
@@ -42,8 +42,33 @@ Patch14: 0001-monitor-manager-xrandr-Be-more-robust-when-reading-X.patch
 Patch15: 0002-monitor-manager-xrandr-Ignore-outputs-without-modes.patch
 Patch16: 0003-window-Properly-update-window-monitor-for-the-deskto.patch
 Patch17: 0004-monitor-manager-xrandr-Force-an-update-when-resuming.patch
+Patch18: 0001-surface-actor-x11-Make-sure-to-set-a-size-when-unred.patch
+
+Patch19: make-cogl-errors-non-fatal.patch
+
+# http://bugzilla.gnome.org/show_bug.cgi?id=733277
+Patch20: 0001-Add-support-for-quad-buffer-stereo.patch
+# http://bugzilla.gnome.org/show_bug.cgi?id=766243
+Patch21: focus-a-window-when-starting.patch
+
+Patch22: 0001-stack-Don-t-prefer-windows-in-the-same-group-as-not_.patch
+
+Patch23: 0001-monitor-config-Consider-external-layout-before-defau.patch
+
+Patch24: 0001-surface-actor-Keep-track-of-ignored-damage.patch
+
+Patch25: mutter-3.14.4-EL7.3_translations.patch
+
+Patch26: video-memory-purge.patch
+
+Patch27: Enable-threaded-swap-wait.patch
+
+Patch28: 0001-backend-x11-Require-clutter-to-use-the-gl3-driver.patch
+
+Patch29: 0001-window-actor-Make-sync_visibility-public.patch
 
 BuildRequires: clutter-devel >= %{clutter_version}
+BuildRequires: cogl-devel
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
 BuildRequires: gnome-desktop3-devel
@@ -78,6 +103,7 @@ Obsoletes: mutter-wayland-devel < 3.13.0
 Conflicts: gnome-shell < 3.14.1
 
 Requires: clutter%{?_isa} >= %{clutter_version}
+Requires: cogl%{?_isa}
 Requires: control-center-filesystem
 Requires: startup-notification
 Requires: dbus-x11
@@ -124,6 +150,18 @@ utilities for testing Metacity/Mutter themes.
 %patch15 -p1 -b .ignore-outputs-without-modes
 %patch16 -p1 -b .update-desktop-window-monitor
 %patch17 -p1 -b .force-randr-update-on-resume
+%patch18 -p1 -b .store-last-unredirected-window-size
+%patch19 -p1 -b .gracefully-handle-cogl-errors
+%patch20 -p1 -b .stereo
+%patch21 -p1 -b .initial-focus
+%patch22 -p1 -b .ignore-group-for-stacking
+%patch23 -p1 -b .support-external-monitor-layout
+%patch24 -p1 -b .track-ignored-damage
+%patch25 -p1 -b .update-translations
+%patch26 -p1 -b .video-memory-purge
+%patch27 -p1 -b .threaded-swap-wait
+%patch28 -p1 -b .require-clutter-gl3-driver
+%patch29 -p1 -b .make-update-visibility-public
 
 %build
 autoreconf -vif
@@ -189,6 +227,68 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %exclude %{_datadir}/gtk-doc
 
 %changelog
+* Fri Sep 16 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-31
+- Make meta_window_actor_update_visibility() public
+  Related: #1306670
+
+* Mon Aug 29 2016 Owen Taylor <otaylor@redhat.com - 3.14.4-30
+- Make Mutter exit cleanly when opening $DISPLAY fails
+  Resolves: #1346814
+
+* Mon Aug 15 2016 Rui Matos <rmatos@redhat.com> - 3.14.4-29
+- Allow clutter to fallback to the classic gl driver since mesa's
+  software driver doesn't support gl3
+  Related: #1361251
+
+* Thu Aug 11 2016 Rui Matos <rmatos@redhat.com> - 3.14.4-28
+- Add patch to require clutter to use the gl3 driver
+  Resolves: #1361251
+
+* Mon Jul 18 2016 Rui Matos <rmatos@redhat.com> - 3.14.4-27
+- Require a clutter version that provides all the new APIs
+  Related: rhbz#1330488
+
+* Thu Jun 30 2016 Owen Taylor <otaylor@redhat.com> - 3.14.4-26
+- Turn on newly added "threaded swap wait" functionality in Cogl
+  so that on NVIDIA cards, frame completion is handled in a proper
+  non-blocking fashion, fixing bugs with idles not running when
+  they should.
+  Resolves: #1305076
+
+* Wed Jun 29 2016 Rui Matos <rmatos@redhat.com> - 3.14.4-25
+- Handle video memory purge errors
+  Resolves: #1330488
+
+* Tue Jun 28 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-24
+- Update translations
+  Resolves: #1304233
+
+* Fri Jun 17 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-23
+- Track ignored damage
+  Resolves: #1165840
+
+* Thu May 19 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-22
+- Support external monitor layout configuration
+  Related: #1290448
+
+* Thu May 12 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-21
+- Ignore window groups for stacking
+  Resolves: #1167889
+
+* Tue May 10 2016 Owen Taylor <otaylor@redhat.com> - 3.14.4-20
+- Rebase and add back stereo support patch that was dropped in
+  update to 3.14.
+- Retain the last active window for seamless restarts.
+  Resolves: #1305076
+
+* Thu Apr 21 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-19
+- Make Cogl errors non-fatal
+  Related: #1326372
+
+* Wed Apr 20 2016 Carlos Garnacho <cgarnach@redhat.com> - 3.14.4-18
+- Fix unredirected windows being transparent to input in sloppy focus
+  Resolves: #1299616
+
 * Mon Oct 26 2015 Rui Matos <rmatos@redhat.com> - 3.14.4-17
 - Fix a crash when plugging monitors
   Resolves: #1275215
