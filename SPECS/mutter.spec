@@ -1,113 +1,108 @@
-%global clutter_version 1.20.0-10
+%global gtk3_version 3.19.8
+%global gsettings_desktop_schemas_version 3.21.4
+%global json_glib_version 0.12.0
 
 Name:          mutter
-Version:       3.14.4
-Release:       31%{?dist}
+Version:       3.22.3
+Release:       11%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
-Group:         User Interface/Desktops
 License:       GPLv2+
 #VCS:          git:git://git.gnome.org/mutter
 URL:           http://www.gnome.org
-Source0:       http://download.gnome.org/sources/%{name}/3.14/%{name}-%{version}.tar.xz
+Source0:       http://download.gnome.org/sources/%{name}/3.22/%{name}-%{version}.tar.xz
 
-Patch0: deal-more-gracefully-with-oversized-windows.patch
+# https://bugzilla.gnome.org/show_bug.cgi?id=771442
+Patch0:        fall-back-to-xorg-on-hybrid-gpus.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1331382
+Patch1:        0001-Revert-backend-x11-Ensure-the-Xkb-group-index-remain.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1390607
+Patch2:        0001-wayland-xdg-shell-Handle-the-wl_output-on-the-set_fu.patch
 
-Patch1: remove-xkbcommon-dep.patch
+Patch3:         startup-notification.patch
 
-Patch2: support-suggested-output-position.patch
+Patch4:        deal-more-gracefully-with-oversized-windows.patch
+Patch5:        support-headless-mode.patch
 
-Patch3: 0001-stack-Don-t-try-to-focus-hidden-windows.patch
+Patch6:        0001-monitor-manager-xrandr-Work-around-spurious-hotplugs.patch
+Patch7:        0001-monitor-manager-xrandr-Force-an-update-when-resuming.patch
+Patch8:        0001-monitor-config-Consider-external-layout-before-defau.patch
 
-Patch4: support-headless-mode.patch
+Patch9:       Enable-threeaded-swap-wait.patch
 
-# coverity fixes
-Patch5: 0001-Monitor-config-Fix-a-copy-paste-error.patch
-Patch6: 0002-feedback-actor-Fix-a-typo.patch
+Patch10:       0001-events-Don-t-move-sloppy-focus-while-buttons-are-pre.patch
+Patch11:       0001-backends-x11-Support-synaptics-configuration.patch
 
-Patch7: 0001-events-Don-t-use-XIEvent-serial-numbers.patch
+Patch12:       0001-display-Check-we-have-a-screen-before-freeing-it.patch
 
-Patch8: 0001-window-Remove-fullscreen_after_placement-special-cas.patch
+Patch13:       0001-cogl-Prefer-swizzling-to-convert-BGRA-buffers.patch
 
-Patch9: fix-nvidia-screen-flickering.patch
+Patch14:       0001-cally-Fix-translation-to-screen-coordinates.patch
 
-Patch10: 0001-monitor-manager-Fix-the-max-potential-number-of-logi.patch
+Patch15:       0001-window-actor-Special-case-shaped-Java-windows.patch
 
-Patch11: 0001-monitor-manager-xrandr-Use-CurrentTime-when-applying.patch
-Patch12: 0001-monitor-manager-xrandr-Work-around-spurious-hotplugs.patch
+Patch16:       0001-clutter-clone-Unset-source-when-source-actor-is-dest.patch
 
-Patch13: 0001-session-Fix-crash-when-saving-sticky-windows.patch
+Patch17:       0001-stack-tracker-Keep-override-redirect-windows-on-top.patch
 
-Patch14: 0001-monitor-manager-xrandr-Be-more-robust-when-reading-X.patch
-Patch15: 0002-monitor-manager-xrandr-Ignore-outputs-without-modes.patch
-Patch16: 0003-window-Properly-update-window-monitor-for-the-deskto.patch
-Patch17: 0004-monitor-manager-xrandr-Force-an-update-when-resuming.patch
-Patch18: 0001-surface-actor-x11-Make-sure-to-set-a-size-when-unred.patch
-
-Patch19: make-cogl-errors-non-fatal.patch
+Patch18:       0001-screen-Remove-stray-assert.patch
 
 # http://bugzilla.gnome.org/show_bug.cgi?id=733277
-Patch20: 0001-Add-support-for-quad-buffer-stereo.patch
-# http://bugzilla.gnome.org/show_bug.cgi?id=766243
-Patch21: focus-a-window-when-starting.patch
+Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
+Patch21: 0001-build-Lower-automake-requirement.patch
 
-Patch22: 0001-stack-Don-t-prefer-windows-in-the-same-group-as-not_.patch
-
-Patch23: 0001-monitor-config-Consider-external-layout-before-defau.patch
-
-Patch24: 0001-surface-actor-Keep-track-of-ignored-damage.patch
-
-Patch25: mutter-3.14.4-EL7.3_translations.patch
-
-Patch26: video-memory-purge.patch
-
-Patch27: Enable-threaded-swap-wait.patch
-
-Patch28: 0001-backend-x11-Require-clutter-to-use-the-gl3-driver.patch
-
-Patch29: 0001-window-actor-Make-sync_visibility-public.patch
-
-BuildRequires: clutter-devel >= %{clutter_version}
-BuildRequires: cogl-devel
+BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
 BuildRequires: gnome-desktop3-devel
-BuildRequires: gtk3-devel >= 3.9.11
+BuildRequires: gtk3-devel >= %{gtk3_version}
 BuildRequires: pkgconfig
 BuildRequires: gobject-introspection-devel >= 1.41.0
 BuildRequires: libSM-devel
 BuildRequires: libX11-devel
 BuildRequires: libXdamage-devel
 BuildRequires: libXext-devel
+BuildRequires: libXfixes-devel
+BuildRequires: libXi-devel
 BuildRequires: libXrandr-devel
 BuildRequires: libXrender-devel
 BuildRequires: libXcursor-devel
 BuildRequires: libXcomposite-devel
 BuildRequires: libxcb-devel
+BuildRequires: libxkbcommon-devel
+BuildRequires: libxkbcommon-x11-devel
 BuildRequires: libxkbfile-devel
+BuildRequires: mesa-libGL-devel
+BuildRequires: mesa-libgbm-devel
 BuildRequires: pam-devel
 BuildRequires: upower-devel
 BuildRequires: xkeyboard-config-devel
 BuildRequires: zenity
 BuildRequires: desktop-file-utils
 # Bootstrap requirements
-BuildRequires: gtk-doc gnome-common intltool
+BuildRequires: gtk-doc gnome-common gettext-devel
 BuildRequires: libcanberra-devel
-BuildRequires: gsettings-desktop-schemas-devel
+BuildRequires: gsettings-desktop-schemas-devel >= %{gsettings_desktop_schemas_version}
+BuildRequires: automake, autoconf, libtool
+
+BuildRequires: json-glib-devel >= %{json_glib_version}
+BuildRequires: libgudev1-devel
 
 Obsoletes: mutter-wayland < 3.13.0
 Obsoletes: mutter-wayland-devel < 3.13.0
 
 # Make sure yum updates gnome-shell as well; otherwise we might end up with
 # broken gnome-shell installations due to mutter ABI changes.
-Conflicts: gnome-shell < 3.14.1
+Conflicts: gnome-shell < 3.21.1
 
-Requires: clutter%{?_isa} >= %{clutter_version}
-Requires: cogl%{?_isa}
 Requires: control-center-filesystem
+Requires: gsettings-desktop-schemas%{?_isa} >= %{gsettings_desktop_schemas_version}
+Requires: gtk3%{?_isa} >= %{gtk3_version}
 Requires: startup-notification
 Requires: dbus-x11
 Requires: zenity
+
+Requires:      json-glib%{?_isa} >= %{json_glib_version}
 
 %description
 Mutter is a window and compositing manager that displays and manages
@@ -123,7 +118,6 @@ behaviors to meet the needs of the environment.
 
 %package devel
 Summary: Development package for %{name}
-Group: Development/Libraries
 Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %description devel
@@ -132,41 +126,33 @@ utilities for testing Metacity/Mutter themes.
 
 %prep
 %setup -q
-%patch0 -p1 -b .deal-with-oversized-windows
-%patch1 -p1 -b .remove-xkbcommon-dep
-%patch2 -p1 -b .support-suggested-output-position
-%patch3 -p1 -b .dont-focus-hidden-windows
-%patch4 -p1 -b .support-headless-mode
-%patch5 -p1 -b .monitor-config
-%patch6 -p1 -b .feedback-actor
-%patch7 -p1 -b .dont-use-xievent-serials
-%patch8 -p1 -b .fix-initial-fullscreen-placement
-%patch9 -p1 -b .fix-nvidia-screen-flickering
-%patch10 -p1 -b .fix-max-potential-monitors
-%patch11 -p1 -b .fix-randr-apply-timestamp
-%patch12 -p1 -b .workaround-xvnc-spurious-hotplugs
-%patch13 -p1 -b .fix-session-saving-crash
-%patch14 -p1 -b .be-more-robust-reading-xrroutputs
-%patch15 -p1 -b .ignore-outputs-without-modes
-%patch16 -p1 -b .update-desktop-window-monitor
-%patch17 -p1 -b .force-randr-update-on-resume
-%patch18 -p1 -b .store-last-unredirected-window-size
-%patch19 -p1 -b .gracefully-handle-cogl-errors
-%patch20 -p1 -b .stereo
-%patch21 -p1 -b .initial-focus
-%patch22 -p1 -b .ignore-group-for-stacking
-%patch23 -p1 -b .support-external-monitor-layout
-%patch24 -p1 -b .track-ignored-damage
-%patch25 -p1 -b .update-translations
-%patch26 -p1 -b .video-memory-purge
-%patch27 -p1 -b .threaded-swap-wait
-%patch28 -p1 -b .require-clutter-gl3-driver
-%patch29 -p1 -b .make-update-visibility-public
+%patch0 -p1
+%patch1 -p1
+%patch2 -p1
+%patch3 -p1
+%patch4 -p1 -b .deal-with-oversized-windows
+%patch5 -p1 -b .support-headless-mode
+%patch6 -p1 -b .workaround-xvnc-spurious-hotplugs
+%patch7 -p1 -b .force-randr-update-on-resume
+%patch8 -p1 -b .support-external-monitor-layout
+%patch9 -p1 -b .threaded-swap-wait
+%patch10 -p1 -b .dont-move-sloppy-focus-with-button-pressed
+%patch11 -p1 -b .synaptics-touchpad-configuration
+%patch12 -p1 -b .fix-segfault-on-early-exit
+%patch13 -p1 -b .bgra-buffer-swizzling
+%patch14 -p1 -b .fix-cally-screen-coordinates
+%patch15 -p1 -b .special-case-shaped-java-windows
+%patch16 -p1 -b .unset-source-when-actor-is-destroyed
+%patch17 -p1 -b .keep-OR-windows-on-top
+%patch18 -p1 -b .drop-stray-assert
+
+%patch20 -p1 -b .quad-buffer-stereo
+%patch21 -p1 -b .lower-automake-requirement
 
 %build
-autoreconf -vif
+autoreconf
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
- %configure --disable-static --enable-compile-warnings=maximum)
+ %configure --disable-static --enable-compile-warnings=maximum --disable-wayland-egl-server)
 
 SHOULD_HAVE_DEFINED="HAVE_SM HAVE_RANDR HAVE_STARTUP_NOTIFICATION"
 
@@ -206,8 +192,8 @@ fi
 glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 
 %files -f %{name}.lang
-%doc COPYING NEWS doc/theme-format.txt
-%doc %{_mandir}/man1/mutter.1.gz
+%license COPYING
+%doc NEWS
 %{_bindir}/mutter
 %{_datadir}/applications/*.desktop
 %{_libdir}/lib*.so.*
@@ -217,16 +203,67 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_datadir}/glib-2.0/schemas/org.gnome.mutter.gschema.xml
 %{_datadir}/glib-2.0/schemas/org.gnome.mutter.wayland.gschema.xml
 %{_datadir}/gnome-control-center/keybindings/50-mutter-*.xml
-
+%{_mandir}/man1/mutter.1*
 
 %files devel
 %{_includedir}/*
 %{_libdir}/lib*.so
 %{_libdir}/pkgconfig/*
-# exclude as these should be in a devel package (if packaged at all)
-%exclude %{_datadir}/gtk-doc
 
 %changelog
+* Mon Jun 26 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-11
+- Prevent crash when removing workspace with on-all-workspaces windows
+  present (like desktop icons)
+- Resolves: #1453065
+
+* Wed Jun 14 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-10
+- Keep OR windows stacked on top
+- Resolves: #1437203
+
+* Thu Jun 08 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-9
+- Fix crash when a window closes during Alt+Tab
+- Resolves: #1438722
+
+* Tue May 16 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-8
+- Special-case shaped java windows to fix OpenJDK's compliance test
+- Resolves: #1363784
+
+* Fri Apr 28 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-7
+- Fix cally translation of screen coordinates
+- Resolves: #1439194
+
+* Fri Mar 17 2017 Florian Müllner <fmuellner@redhat.com> - 3.22.3-6
+- Recreate build files after modifying templates with the last patch
+- Resolves: #1387025
+
+* Thu Mar 16 2017 Owen Taylor <otaylor@redhat.com> - 3.22.3-6
+- Add back quad-buffer stereo patches, rebased to 3.22
+- Resolves: #1387025
+
+* Wed Mar 15 2017 Carlos Garnacho <cgarnach@redhat.com> - 3.22.3-5
+- Swizzle BGRA buffers to avoid pixel conversions
+- Resolves: #1387025
+
+* Tue Mar 14 2017 Florian Müllner <fmuellner@redhat.com> - 3.22.3-4
+- Don't segfault on early exit
+- Resolves: #1369073
+
+* Mon Mar 13 2017 Carlos Garnacho <cgarnach@redhat.com> - 3.22.3-3
+- Handle synaptics settings
+- Resolves: #1387025
+
+* Mon Mar 13 2017 Florian Müllner <fmuellner@redhat.com> - 3.22.3-2
+- Re-add downstream patches
+- Resolves: #1387025
+
+* Thu Feb 16 2017 Kalev Lember <klember@redhat.com> - 3.22.3-1
+- Update to 3.22.3
+- Resolves: #1387025
+
+* Fri Feb 03 2017 Kalev Lember <klember@redhat.com> - 3.22.2-1
+- Update to 3.22.2
+- Resolves: #1387025
+
 * Fri Sep 16 2016 Florian Müllner <fmuellner@redhat.com> - 3.14.4-31
 - Make meta_window_actor_update_visibility() public
   Related: #1306670

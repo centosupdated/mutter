@@ -1,60 +1,69 @@
-From 9604fb36121d40a7440e3dea49f907f426146e71 Mon Sep 17 00:00:00 2001
+From 0826616da1dacf29e3e08dae6d2ffe4116e5bdff Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Florian=20M=C3=BCllner?= <fmuellner@gnome.org>
 Date: Thu, 16 Jul 2015 15:07:38 +0200
 Subject: [PATCH 1/2] barrier: Guard against X errors
 
 ---
- src/core/barrier.c | 15 +++++++++++----
- 1 file changed, 11 insertions(+), 4 deletions(-)
+ src/backends/x11/meta-barrier-x11.c | 22 +++++++++++++++-------
+ 1 file changed, 15 insertions(+), 7 deletions(-)
 
-diff --git a/src/core/barrier.c b/src/core/barrier.c
-index b869d2e..1d372e9 100644
---- a/src/core/barrier.c
-+++ b/src/core/barrier.c
-@@ -14,6 +14,7 @@
+diff --git a/src/backends/x11/meta-barrier-x11.c b/src/backends/x11/meta-barrier-x11.c
+index 054e5cdc6..1fc3fd8cc 100644
+--- a/src/backends/x11/meta-barrier-x11.c
++++ b/src/backends/x11/meta-barrier-x11.c
+@@ -38,6 +38,7 @@
+ #include <X11/extensions/XInput2.h>
  #include <X11/extensions/Xfixes.h>
- #include <meta/util.h>
  #include <meta/barrier.h>
 +#include <meta/errors.h>
+ #include "backends/x11/meta-barrier-x11.h"
  #include "display-private.h"
- #include "mutter-enum-types.h"
- #include "core.h"
-@@ -183,6 +184,7 @@ meta_barrier_constructed (GObject *object)
-   MetaBarrierPrivate *priv = barrier->priv;
+ 
+@@ -107,6 +108,7 @@ meta_barrier_impl_x11_new (MetaBarrier *barrier)
+   MetaDisplay *display = barrier->priv->display;
    Display *dpy;
    Window root;
 +  PointerBarrier xbarrier;
+   unsigned int allowed_motion_dirs;
  
-   g_return_if_fail (priv->x1 == priv->x2 || priv->y1 == priv->y2);
+   if (display == NULL)
+@@ -119,18 +121,24 @@ meta_barrier_impl_x11_new (MetaBarrier *barrier)
+   priv = meta_barrier_impl_x11_get_instance_private (self);
+   priv->barrier = barrier;
  
-@@ -192,13 +194,18 @@ meta_barrier_constructed (GObject *object)
-       return;
-     }
- 
-+  meta_error_trap_push (priv->display);
-   dpy = priv->display->xdisplay;
++  meta_error_trap_push (display);
+   dpy = display->xdisplay;
    root = DefaultRootWindow (dpy);
  
+   allowed_motion_dirs =
+     meta_border_get_allows_directions (&barrier->priv->border);
 -  priv->xbarrier = XFixesCreatePointerBarrier (dpy, root,
--                                               priv->x1, priv->y1,
--                                               priv->x2, priv->y2,
--                                               priv->directions, 0, NULL);
+-                                               barrier->priv->border.line.a.x,
+-                                               barrier->priv->border.line.a.y,
+-                                               barrier->priv->border.line.b.x,
+-                                               barrier->priv->border.line.b.y,
+-                                               allowed_motion_dirs,
+-                                               0, NULL);
 +  xbarrier = XFixesCreatePointerBarrier (dpy, root,
-+                                         priv->x1, priv->y1,
-+                                         priv->x2, priv->y2,
-+                                         priv->directions, 0, NULL);
-+  if (meta_error_trap_pop_with_return (priv->display) != Success)
++                                         barrier->priv->border.line.a.x,
++                                         barrier->priv->border.line.a.y,
++                                         barrier->priv->border.line.b.x,
++                                         barrier->priv->border.line.b.y,
++                                         allowed_motion_dirs,
++                                         0, NULL);
++
++  if (meta_error_trap_pop_with_return (display) != Success)
 +    return NULL;
 +
 +  priv->xbarrier = xbarrier;
  
-   /* Take a ref that we'll release when the XID dies inside destroy(),
-    * so that the object stays alive and doesn't get GC'd. */
+   g_hash_table_insert (display->xids, &priv->xbarrier, barrier);
+ 
 -- 
-2.5.0
+2.12.0
 
 
-From 4485e49f3f7d1232b7bd3c312f26117f5827e816 Mon Sep 17 00:00:00 2001
+From 2da829399dc79b5c51ca55ab6e633c4a4769c15a Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Florian=20M=C3=BCllner?= <fmuellner@gnome.org>
 Date: Thu, 16 Jul 2015 15:12:55 +0200
 Subject: [PATCH 2/2] Do not crash when starting up with no monitor connected
@@ -70,21 +79,20 @@ above use case.
 Based on an initial patch by Cosimo Cecchi.
 ---
  src/backends/x11/meta-monitor-manager-xrandr.c |  4 +-
- src/compositor/compositor.c                    |  3 +-
  src/compositor/meta-window-actor.c             |  2 +-
  src/core/constraints.c                         | 71 +++++++++++++++-----------
  src/core/place.c                               |  4 ++
  src/core/screen.c                              | 10 +++-
- src/core/window.c                              | 62 ++++++++++++++--------
+ src/core/window.c                              | 57 ++++++++++++++-------
  src/core/workspace.c                           |  3 ++
  src/x11/window-x11.c                           |  3 +-
- 9 files changed, 105 insertions(+), 57 deletions(-)
+ 8 files changed, 100 insertions(+), 54 deletions(-)
 
 diff --git a/src/backends/x11/meta-monitor-manager-xrandr.c b/src/backends/x11/meta-monitor-manager-xrandr.c
-index 2c6d65e..3abe413 100644
+index b0a77dadb..b82120af9 100644
 --- a/src/backends/x11/meta-monitor-manager-xrandr.c
 +++ b/src/backends/x11/meta-monitor-manager-xrandr.c
-@@ -866,7 +866,9 @@ meta_monitor_manager_xrandr_apply_configuration (MetaMonitorManager *manager,
+@@ -1141,7 +1141,9 @@ meta_monitor_manager_xrandr_apply_configuration (MetaMonitorManager *manager,
        crtc->current_mode = NULL;
      }
  
@@ -95,25 +103,11 @@ index 2c6d65e..3abe413 100644
    /* The 'physical size' of an X screen is meaningless if that screen
     * can consist of many monitors. So just pick a size that make the
     * dpi 96.
-diff --git a/src/compositor/compositor.c b/src/compositor/compositor.c
-index 250d489..8bf469f 100644
---- a/src/compositor/compositor.c
-+++ b/src/compositor/compositor.c
-@@ -1105,7 +1105,8 @@ static gboolean
- meta_repaint_func (gpointer data)
- {
-   MetaCompositor *compositor = data;
--  pre_paint_windows (compositor);
-+  if (meta_screen_get_n_monitors (compositor->display->screen) > 0)
-+    pre_paint_windows (compositor);
-   return TRUE;
- }
- 
 diff --git a/src/compositor/meta-window-actor.c b/src/compositor/meta-window-actor.c
-index 3d6fab1..476abbf 100644
+index 9395caac5..fb29ca1c9 100644
 --- a/src/compositor/meta-window-actor.c
 +++ b/src/compositor/meta-window-actor.c
-@@ -956,7 +956,7 @@ queue_send_frame_messages_timeout (MetaWindowActor *self)
+@@ -959,7 +959,7 @@ queue_send_frame_messages_timeout (MetaWindowActor *self)
    outputs = meta_monitor_manager_get_outputs (monitor_manager, &n_outputs);
    for (i = 0; i < n_outputs; i++)
      {
@@ -123,7 +117,7 @@ index 3d6fab1..476abbf 100644
            refresh_rate = outputs[i].crtc->current_mode->refresh_rate;
            break;
 diff --git a/src/core/constraints.c b/src/core/constraints.c
-index 9f5f127..1cff417 100644
+index 67b52c994..3d1701e88 100644
 --- a/src/core/constraints.c
 +++ b/src/core/constraints.c
 @@ -29,6 +29,7 @@
@@ -134,7 +128,7 @@ index 9f5f127..1cff417 100644
  #include <math.h>
  
  #if 0
-@@ -331,6 +332,8 @@ setup_constraint_info (ConstraintInfo      *info,
+@@ -337,6 +338,8 @@ setup_constraint_info (ConstraintInfo      *info,
    const MetaMonitorInfo *monitor_info;
    MetaWorkspace *cur_workspace;
  
@@ -143,7 +137,7 @@ index 9f5f127..1cff417 100644
    info->orig    = *orig;
    info->current = *new;
  
-@@ -376,40 +379,43 @@ setup_constraint_info (ConstraintInfo      *info,
+@@ -382,40 +385,43 @@ setup_constraint_info (ConstraintInfo      *info,
    if (!info->is_user_action)
      info->fixed_directions = FIXED_DIRECTION_NONE;
  
@@ -211,7 +205,7 @@ index 9f5f127..1cff417 100644
    /* Log all this information for debugging */
    meta_topic (META_DEBUG_GEOMETRY,
                "Setting up constraint info:\n"
-@@ -478,14 +484,17 @@ place_window_if_needed(MetaWindow     *window,
+@@ -489,14 +495,17 @@ place_window_if_needed(MetaWindow     *window,
         */
        monitor_info =
          meta_screen_get_monitor_for_rect (window->screen, &placed_rect);
@@ -237,10 +231,10 @@ index 9f5f127..1cff417 100644
        info->current.x = placed_rect.x;
        info->current.y = placed_rect.y;
 diff --git a/src/core/place.c b/src/core/place.c
-index 56befbd..7f21556 100644
+index db71b83ce..0f046f046 100644
 --- a/src/core/place.c
 +++ b/src/core/place.c
-@@ -746,6 +746,8 @@ meta_window_place (MetaWindow        *window,
+@@ -811,6 +811,8 @@ meta_window_place (MetaWindow        *window,
  
        /* Warning, this function is a round trip! */
        xi = meta_screen_get_current_monitor_info (window->screen);
@@ -249,7 +243,7 @@ index 56befbd..7f21556 100644
  
        w = xi->rect.width;
        h = xi->rect.height;
-@@ -791,6 +793,8 @@ meta_window_place (MetaWindow        *window,
+@@ -856,6 +858,8 @@ meta_window_place (MetaWindow        *window,
  
    /* Warning, this is a round trip! */
    xi = meta_screen_get_current_monitor_info (window->screen);
@@ -259,10 +253,10 @@ index 56befbd..7f21556 100644
    /* Maximize windows if they are too big for their work area (bit of
     * a hack here). Assume undecorated windows probably don't intend to
 diff --git a/src/core/screen.c b/src/core/screen.c
-index b26137e..6eaf04f 100644
+index b8ac22f76..54a0b0aba 100644
 --- a/src/core/screen.c
 +++ b/src/core/screen.c
-@@ -385,7 +385,10 @@ meta_screen_monitor_index_to_xinerama_index (MetaScreen *screen,
+@@ -381,7 +381,10 @@ meta_screen_monitor_index_to_xinerama_index (MetaScreen *screen,
  
    meta_screen_ensure_xinerama_indices (screen);
  
@@ -274,7 +268,7 @@ index b26137e..6eaf04f 100644
  }
  
  int
-@@ -1410,6 +1413,9 @@ meta_screen_get_monitor_for_rect (MetaScreen    *screen,
+@@ -1395,6 +1398,9 @@ meta_screen_get_monitor_for_rect (MetaScreen    *screen,
    int i;
    int best_monitor, monitor_score, rect_area;
  
@@ -284,7 +278,7 @@ index b26137e..6eaf04f 100644
    if (screen->n_monitor_infos == 1)
      return &screen->monitor_infos[0];
  
-@@ -1463,7 +1469,7 @@ meta_screen_get_monitor_index_for_rect (MetaScreen    *screen,
+@@ -1448,7 +1454,7 @@ meta_screen_get_monitor_index_for_rect (MetaScreen    *screen,
                                          MetaRectangle *rect)
  {
    const MetaMonitorInfo *monitor = meta_screen_get_monitor_for_rect (screen, rect);
@@ -292,32 +286,22 @@ index b26137e..6eaf04f 100644
 +  return monitor ? monitor->number : -1;
  }
  
- const MetaMonitorInfo*
+ const MetaMonitorInfo *
 diff --git a/src/core/window.c b/src/core/window.c
-index 0bc85d8..694a11e 100644
+index e3e15cf26..9745b42e0 100644
 --- a/src/core/window.c
 +++ b/src/core/window.c
-@@ -962,7 +962,8 @@ _meta_window_shared_new (MetaDisplay         *display,
-   window->compositor_private = NULL;
+@@ -1029,7 +1029,8 @@ _meta_window_shared_new (MetaDisplay         *display,
  
-   window->monitor = meta_screen_get_monitor_for_window (window->screen, window);
+   window->monitor = meta_screen_calculate_monitor_for_window (window->screen,
+                                                               window);
 -  window->preferred_output_winsys_id = window->monitor->winsys_id;
 +  window->preferred_output_winsys_id = window->monitor ? window->monitor->winsys_id
 +                                                       : -1;
  
    window->tile_match = NULL;
  
-@@ -1130,7 +1131,8 @@ _meta_window_shared_new (MetaDisplay         *display,
-       meta_window_update_struts (window);
-     }
- 
--  g_signal_emit_by_name (window->screen, "window-entered-monitor", window->monitor->number, window);
-+  if (window->monitor)
-+    g_signal_emit_by_name (window->screen, "window-entered-monitor", window->monitor->number, window);
- 
-   /* Must add window to stack before doing move/resize, since the
-    * window might have fullscreen size (i.e. should have been
-@@ -2225,7 +2227,10 @@ meta_window_show (MetaWindow *window)
+@@ -2280,7 +2281,10 @@ meta_window_show (MetaWindow *window)
        if (meta_prefs_get_auto_maximize() && window->showing_for_first_time && window->has_maximize_func)
          {
            MetaRectangle work_area;
@@ -329,7 +313,7 @@ index 0bc85d8..694a11e 100644
            /* Automaximize windows that map with a size > MAX_UNMAXIMIZED_WINDOW_AREA of the work area */
            if (window->rect.width * window->rect.height > work_area.width * work_area.height * MAX_UNMAXIMIZED_WINDOW_AREA)
              {
-@@ -2622,7 +2627,7 @@ meta_window_maximize_internal (MetaWindow        *window,
+@@ -2677,7 +2681,7 @@ meta_window_maximize_internal (MetaWindow        *window,
    meta_window_recalc_features (window);
    set_net_wm_state (window);
  
@@ -338,7 +322,7 @@ index 0bc85d8..694a11e 100644
      meta_screen_queue_check_fullscreen (window->screen);
  
    g_object_freeze_notify (G_OBJECT (window));
-@@ -2802,6 +2807,9 @@ meta_window_is_monitor_sized (MetaWindow *window)
+@@ -2863,6 +2867,9 @@ meta_window_is_monitor_sized (MetaWindow *window)
    if (meta_window_is_screen_sized (window))
      return TRUE;
  
@@ -348,7 +332,7 @@ index 0bc85d8..694a11e 100644
    if (window->override_redirect)
      {
        MetaRectangle window_rect, monitor_rect;
-@@ -2825,7 +2833,7 @@ meta_window_is_monitor_sized (MetaWindow *window)
+@@ -2886,7 +2893,7 @@ meta_window_is_monitor_sized (MetaWindow *window)
  gboolean
  meta_window_is_on_primary_monitor (MetaWindow *window)
  {
@@ -357,19 +341,19 @@ index 0bc85d8..694a11e 100644
  }
  
  /**
-@@ -2978,7 +2986,10 @@ meta_window_unmaximize_internal (MetaWindow        *window,
+@@ -3027,7 +3034,10 @@ meta_window_unmaximize (MetaWindow        *window,
        MetaRectangle work_area;
-       MetaRectangle old_rect;
+       MetaRectangle old_frame_rect, old_buffer_rect;
  
 -      meta_window_get_work_area_for_monitor (window, window->monitor->number, &work_area);
 +      if (window->monitor)
 +        meta_window_get_work_area_for_monitor (window, window->monitor->number, &work_area);
 +      else
 +        meta_window_get_work_area_current_monitor (window, &work_area);
-       meta_window_get_frame_rect (window, &old_rect);
+       meta_window_get_frame_rect (window, &old_frame_rect);
+       meta_window_get_buffer_rect (window, &old_buffer_rect);
  
-       meta_topic (META_DEBUG_WINDOW_OPS,
-@@ -3069,7 +3080,7 @@ meta_window_unmaximize_internal (MetaWindow        *window,
+@@ -3123,7 +3133,7 @@ meta_window_unmaximize (MetaWindow        *window,
  
        meta_window_recalc_features (window);
        set_net_wm_state (window);
@@ -378,7 +362,7 @@ index 0bc85d8..694a11e 100644
          meta_screen_queue_check_fullscreen (window->screen);
      }
  
-@@ -3476,7 +3487,7 @@ maybe_move_attached_dialog (MetaWindow *window,
+@@ -3522,7 +3532,7 @@ maybe_move_attached_dialog (MetaWindow *window,
  int
  meta_window_get_monitor (MetaWindow *window)
  {
@@ -387,14 +371,15 @@ index 0bc85d8..694a11e 100644
  }
  
  static MetaMonitorInfo *
-@@ -3506,14 +3517,14 @@ meta_window_update_for_monitors_changed (MetaWindow *window)
-   if (window->type == META_WINDOW_DESKTOP)
-     return;
+@@ -3549,14 +3559,15 @@ meta_window_update_for_monitors_changed (MetaWindow *window)
+ {
+   const MetaMonitorInfo *old, *new;
  
--  if (window->override_redirect)
+-  if (window->override_redirect || window->type == META_WINDOW_DESKTOP)
 +  old = window->monitor;
 +
-+  if (!old || window->screen->n_monitor_infos == 0 || window->override_redirect)
++  if (!old || window->screen->n_monitor_infos == 0 ||
++      window->override_redirect || window->type == META_WINDOW_DESKTOP)
      {
        meta_window_update_monitor (window, FALSE);
        return;
@@ -405,17 +390,7 @@ index 0bc85d8..694a11e 100644
    /* Try the preferred output first */
    new = find_monitor_by_winsys_id (window, window->preferred_output_winsys_id);
  
-@@ -3568,7 +3579,8 @@ meta_window_update_monitor (MetaWindow *window,
- 
-       if (old)
-         g_signal_emit_by_name (window->screen, "window-left-monitor", old->number, window);
--      g_signal_emit_by_name (window->screen, "window-entered-monitor", window->monitor->number, window);
-+      if (window->monitor)
-+        g_signal_emit_by_name (window->screen, "window-entered-monitor", window->monitor->number, window);
- 
-       /* If we're changing monitors, we need to update the has_maximize_func flag,
-        * as the working area has changed. */
-@@ -3602,7 +3614,7 @@ meta_window_move_resize_internal (MetaWindow          *window,
+@@ -3643,7 +3654,7 @@ meta_window_move_resize_internal (MetaWindow          *window,
     */
  
    gboolean did_placement;
@@ -424,26 +399,26 @@ index 0bc85d8..694a11e 100644
    MetaRectangle unconstrained_rect;
    MetaRectangle constrained_rect;
    MetaMoveResizeResultFlags result = 0;
-@@ -3696,13 +3708,15 @@ meta_window_move_resize_internal (MetaWindow          *window,
+@@ -3737,13 +3748,15 @@ meta_window_move_resize_internal (MetaWindow          *window,
                                                did_placement);
      }
  
 -  old_output_winsys_id = window->monitor->winsys_id;
 +  old_output_winsys_id = window->monitor ? window->monitor->winsys_id : -1;
  
-   meta_window_update_monitor (window, flags & META_IS_USER_ACTION);
+   meta_window_update_monitor (window, flags & META_MOVE_RESIZE_USER_ACTION);
  
 -  if (old_output_winsys_id != window->monitor->winsys_id &&
 +  new_output_winsys_id = window->monitor ? window->monitor->winsys_id : -1;
 +
 +  if (old_output_winsys_id != new_output_winsys_id &&
-       flags & META_IS_MOVE_ACTION && flags & META_IS_USER_ACTION)
+       flags & META_MOVE_RESIZE_MOVE_ACTION && flags & META_MOVE_RESIZE_USER_ACTION)
 -    window->preferred_output_winsys_id = window->monitor->winsys_id;
 +    window->preferred_output_winsys_id = new_output_winsys_id;
  
    if ((result & META_MOVE_RESIZE_RESULT_FRAME_SHAPE_CHANGED) && window->frame_bounds)
      {
-@@ -3808,7 +3822,7 @@ meta_window_move_to_monitor (MetaWindow  *window,
+@@ -3849,7 +3862,7 @@ meta_window_move_to_monitor (MetaWindow  *window,
  {
    MetaRectangle old_area, new_area;
  
@@ -452,17 +427,17 @@ index 0bc85d8..694a11e 100644
      return;
  
    meta_window_get_work_area_for_monitor (window,
-@@ -6198,9 +6212,17 @@ meta_window_get_work_area_current_monitor (MetaWindow    *window,
-   monitor = meta_screen_get_monitor_for_window (window->screen,
-                                                 window);
- 
+@@ -6104,9 +6117,17 @@ void
+ meta_window_get_work_area_current_monitor (MetaWindow    *window,
+                                            MetaRectangle *area)
+ {
 -  meta_window_get_work_area_for_monitor (window,
--                                         monitor->number,
+-                                         window->monitor->number,
 -                                         area);
-+  if (monitor)
++  if (window->monitor)
 +    {
 +      meta_window_get_work_area_for_monitor (window,
-+                                             monitor->number,
++                                             window->monitor->number,
 +                                             area);
 +    }
 +  else if (area)
@@ -474,7 +449,7 @@ index 0bc85d8..694a11e 100644
  
  /**
 diff --git a/src/core/workspace.c b/src/core/workspace.c
-index f275c00..d4077d7 100644
+index cfac7dc48..a73ac6bb7 100644
 --- a/src/core/workspace.c
 +++ b/src/core/workspace.c
 @@ -765,6 +765,9 @@ ensure_work_areas_validated (MetaWorkspace *workspace)
@@ -488,10 +463,10 @@ index f275c00..d4077d7 100644
  
    workspace->all_struts = copy_strut_list (workspace->builtin_struts);
 diff --git a/src/x11/window-x11.c b/src/x11/window-x11.c
-index 1e2580c..879f229 100644
+index 376d73c78..9b102e589 100644
 --- a/src/x11/window-x11.c
 +++ b/src/x11/window-x11.c
-@@ -1990,7 +1990,8 @@ meta_window_move_resize_request (MetaWindow *window,
+@@ -2032,7 +2032,8 @@ meta_window_move_resize_request (MetaWindow *window,
        rect.width = width;
        rect.height = height;
  
@@ -502,5 +477,5 @@ index 1e2580c..879f229 100644
        /* Workaround braindead legacy apps that don't know how to
         * fullscreen themselves properly - don't get fooled by
 -- 
-2.5.0
+2.12.0
 
