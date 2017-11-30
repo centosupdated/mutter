@@ -4,7 +4,7 @@
 
 Name:          mutter
 Version:       3.22.3
-Release:       11%{?dist}
+Release:       12%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -50,6 +50,8 @@ Patch18:       0001-screen-Remove-stray-assert.patch
 # http://bugzilla.gnome.org/show_bug.cgi?id=733277
 Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
 Patch21: 0001-build-Lower-automake-requirement.patch
+
+Patch22: add-support-for-plain-old-x-device-configuration.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -149,6 +151,8 @@ utilities for testing Metacity/Mutter themes.
 %patch20 -p1 -b .quad-buffer-stereo
 %patch21 -p1 -b .lower-automake-requirement
 
+%patch22 -p1 -b .add-support-for-plain-old-x-device-configuration
+
 %build
 autoreconf
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
@@ -211,6 +215,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Tue Oct 10 2017 Rui Matos <rmatos@redhat.com> - 3.22.3-12
+- Add support for plain old X device configuration
+- Resolves: #1515138
+
 * Mon Jun 26 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-11
 - Prevent crash when removing workspace with on-all-workspaces windows
   present (like desktop icons)
