@@ -1,7 +1,8 @@
-From def9c7e2cb32d8aeb7c48f126a43e2ff97fe14e2 Mon Sep 17 00:00:00 2001
+From 887537360c3c3b0ae5d0ef0222fad4d0a3bc41c9 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Florian=20M=C3=BCllner?= <fmuellner@gnome.org>
 Date: Thu, 21 Jul 2016 15:43:12 +0200
-Subject: [PATCH] events: Don't move (sloppy) focus while buttons are pressed
+Subject: [PATCH 5/8] events: Don't move (sloppy) focus while buttons are
+ pressed
 
 (https://bugzilla.redhat.com/show_bug.cgi?id=1358535)
 ---
@@ -9,13 +10,14 @@ Subject: [PATCH] events: Don't move (sloppy) focus while buttons are pressed
  1 file changed, 11 insertions(+)
 
 diff --git a/src/x11/events.c b/src/x11/events.c
-index 98f5f03a9..b763af312 100644
+index 49f2569f3..ecb4de53d 100644
 --- a/src/x11/events.c
 +++ b/src/x11/events.c
 @@ -830,6 +830,16 @@ crossing_serial_is_ignored (MetaDisplay  *display,
+   return FALSE;
  }
  
- static gboolean
++static gboolean
 +event_has_button_mask (XIEnterEvent *enter_event)
 +{
 +  int i;
@@ -25,11 +27,10 @@ index 98f5f03a9..b763af312 100644
 +  return FALSE;
 +}
 +
-+static gboolean
+ static gboolean
  handle_input_xevent (MetaDisplay  *display,
                       XIEvent      *input_event,
-                      unsigned long serial)
-@@ -870,6 +880,7 @@ handle_input_xevent (MetaDisplay  *display,
+@@ -871,6 +881,7 @@ handle_input_xevent (MetaDisplay  *display,
         * avoid races.
         */
        if (window && !crossing_serial_is_ignored (display, serial) &&
@@ -38,5 +39,5 @@ index 98f5f03a9..b763af312 100644
            enter_event->mode != XINotifyUngrab &&
            enter_event->detail != XINotifyInferior &&
 -- 
-2.12.0
+2.14.2
 

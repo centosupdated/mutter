@@ -1,66 +1,74 @@
 %global gtk3_version 3.19.8
+%global glib_version 2.53.2
 %global gsettings_desktop_schemas_version 3.21.4
 %global json_glib_version 0.12.0
+%global libinput_version 1.4
+%global wayland_protocols_version 1.9.0
+
+%ifarch s390 s390x
+%global disable_wayland --disable-wayland-egl-server --disable-wayland --disable-native-backend
+%endif
 
 Name:          mutter
-Version:       3.22.3
-Release:       12%{?dist}
+Version:       3.26.2
+Release:       13%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
 #VCS:          git:git://git.gnome.org/mutter
 URL:           http://www.gnome.org
-Source0:       http://download.gnome.org/sources/%{name}/3.22/%{name}-%{version}.tar.xz
+Source0:       http://download.gnome.org/sources/%{name}/3.26/%{name}-%{version}.tar.xz
 
-# https://bugzilla.gnome.org/show_bug.cgi?id=771442
-Patch0:        fall-back-to-xorg-on-hybrid-gpus.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1331382
-Patch1:        0001-Revert-backend-x11-Ensure-the-Xkb-group-index-remain.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1390607
-Patch2:        0001-wayland-xdg-shell-Handle-the-wl_output-on-the-set_fu.patch
+Patch0:  startup-notification.patch
 
-Patch3:         startup-notification.patch
+Patch1:  deal-more-gracefully-with-oversized-windows.patch
 
-Patch4:        deal-more-gracefully-with-oversized-windows.patch
-Patch5:        support-headless-mode.patch
+Patch2:  0001-monitor-manager-xrandr-Work-around-spurious-hotplugs.patch
+Patch3:  0001-monitor-manager-xrandr-Force-an-update-when-resuming.patch
+Patch4:  0001-monitor-manager-Consider-external-layout-before-defa.patch
 
-Patch6:        0001-monitor-manager-xrandr-Work-around-spurious-hotplugs.patch
-Patch7:        0001-monitor-manager-xrandr-Force-an-update-when-resuming.patch
-Patch8:        0001-monitor-config-Consider-external-layout-before-defau.patch
+Patch5:  0001-events-Don-t-move-sloppy-focus-while-buttons-are-pre.patch
+Patch6:  0001-backends-x11-Support-synaptics-configuration.patch
 
-Patch9:       Enable-threeaded-swap-wait.patch
+Patch7:  0001-window-actor-Special-case-shaped-Java-windows.patch
 
-Patch10:       0001-events-Don-t-move-sloppy-focus-while-buttons-are-pre.patch
-Patch11:       0001-backends-x11-Support-synaptics-configuration.patch
+Patch8:  0001-backends-x11-Preserve-XI1-XDevice-throughout-Clutter.patch
+Patch9:  0001-clutter-Extend-touchpad-device-property-check-for-Sy.patch
+Patch10: 0001-backends-x11-wacom-pressure-curve-is-a-32-bit-proper.patch
 
-Patch12:       0001-display-Check-we-have-a-screen-before-freeing-it.patch
-
-Patch13:       0001-cogl-Prefer-swizzling-to-convert-BGRA-buffers.patch
-
-Patch14:       0001-cally-Fix-translation-to-screen-coordinates.patch
-
-Patch15:       0001-window-actor-Special-case-shaped-Java-windows.patch
-
-Patch16:       0001-clutter-clone-Unset-source-when-source-actor-is-dest.patch
-
-Patch17:       0001-stack-tracker-Keep-override-redirect-windows-on-top.patch
-
-Patch18:       0001-screen-Remove-stray-assert.patch
+Patch11:  0001-renderer-x11-Enable-GPU-memory-purge-error-extension.patch
+Patch12:  0001-backends-Monitor-changes-in-active-tools-settings.patch
+Patch13:  0001-clutter-x11-Implement-missing-ClutterInputDevice-pad.patch
 
 # http://bugzilla.gnome.org/show_bug.cgi?id=733277
 Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
 Patch21: 0001-build-Lower-automake-requirement.patch
 
-Patch22: add-support-for-plain-old-x-device-configuration.patch
+# el7 patches
+Patch100: 0001-Revert-build-Require-libgudev-232.patch
+Patch101: 0001-rhel7-Fix-build-for-el7.patch
+Patch102: mutter-3.26.0-hybrid-gpus.patch
+Patch103: 0001-wayland-enable-scale-monitor-framebuffer-by-default.patch
+Patch104: add-support-for-plain-old-x-device-configuration.patch
+Patch105: remember-saved-multi-monitor-configuration.patch
+Patch106: 0003-window-wayland-Handle-resizing-when-headless.patch
+Patch107: fix-session-save-crash.patch
+Patch108: 0001-wayland-Do-not-fail-on-stalled-.X11-unix-entries.patch
+Patch109: 0001-main-be-more-aggressive-in-assuming-X11-backend.patch
+
+Patch500: 0001-clutter-stage-don-t-use-deprecated-api.patch
+
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
 BuildRequires: gnome-desktop3-devel
+BuildRequires: glib2-devel >= %{glib_version}
 BuildRequires: gtk3-devel >= %{gtk3_version}
 BuildRequires: pkgconfig
 BuildRequires: gobject-introspection-devel >= 1.41.0
 BuildRequires: libSM-devel
+BuildRequires: libwacom-devel
 BuildRequires: libX11-devel
 BuildRequires: libXdamage-devel
 BuildRequires: libXext-devel
@@ -74,6 +82,9 @@ BuildRequires: libxcb-devel
 BuildRequires: libxkbcommon-devel
 BuildRequires: libxkbcommon-x11-devel
 BuildRequires: libxkbfile-devel
+BuildRequires: libXtst-devel
+BuildRequires: mesa-libEGL-devel
+BuildRequires: mesa-libGLES-devel
 BuildRequires: mesa-libGL-devel
 BuildRequires: mesa-libgbm-devel
 BuildRequires: pam-devel
@@ -82,13 +93,22 @@ BuildRequires: xkeyboard-config-devel
 BuildRequires: zenity
 BuildRequires: desktop-file-utils
 # Bootstrap requirements
-BuildRequires: gtk-doc gnome-common gettext-devel
+BuildRequires: gtk-doc gnome-common gettext-devel git
 BuildRequires: libcanberra-devel
 BuildRequires: gsettings-desktop-schemas-devel >= %{gsettings_desktop_schemas_version}
 BuildRequires: automake, autoconf, libtool
+BuildRequires: pkgconfig(gudev-1.0)
+BuildRequires: pkgconfig(libdrm)
+BuildRequires: pkgconfig(gbm)
+BuildRequires: pkgconfig(wayland-server)
 
 BuildRequires: json-glib-devel >= %{json_glib_version}
 BuildRequires: libgudev1-devel
+%ifnarch s390 s390x
+BuildRequires: libwayland-server-devel
+BuildRequires: libinput-devel >= %{libinput_version}
+BuildRequires: wayland-protocols-devel >= %{wayland_protocols_version}
+%endif
 
 Obsoletes: mutter-wayland < 3.13.0
 Obsoletes: mutter-wayland-devel < 3.13.0
@@ -105,6 +125,10 @@ Requires: dbus-x11
 Requires: zenity
 
 Requires:      json-glib%{?_isa} >= %{json_glib_version}
+
+%ifnarch s390 s390x
+Requires:      libinput%{?_isa} >= %{libinput_version}
+%endif
 
 %description
 Mutter is a window and compositing manager that displays and manages
@@ -127,36 +151,12 @@ Header files and libraries for developing Mutter plugins. Also includes
 utilities for testing Metacity/Mutter themes.
 
 %prep
-%setup -q
-%patch0 -p1
-%patch1 -p1
-%patch2 -p1
-%patch3 -p1
-%patch4 -p1 -b .deal-with-oversized-windows
-%patch5 -p1 -b .support-headless-mode
-%patch6 -p1 -b .workaround-xvnc-spurious-hotplugs
-%patch7 -p1 -b .force-randr-update-on-resume
-%patch8 -p1 -b .support-external-monitor-layout
-%patch9 -p1 -b .threaded-swap-wait
-%patch10 -p1 -b .dont-move-sloppy-focus-with-button-pressed
-%patch11 -p1 -b .synaptics-touchpad-configuration
-%patch12 -p1 -b .fix-segfault-on-early-exit
-%patch13 -p1 -b .bgra-buffer-swizzling
-%patch14 -p1 -b .fix-cally-screen-coordinates
-%patch15 -p1 -b .special-case-shaped-java-windows
-%patch16 -p1 -b .unset-source-when-actor-is-destroyed
-%patch17 -p1 -b .keep-OR-windows-on-top
-%patch18 -p1 -b .drop-stray-assert
-
-%patch20 -p1 -b .quad-buffer-stereo
-%patch21 -p1 -b .lower-automake-requirement
-
-%patch22 -p1 -b .add-support-for-plain-old-x-device-configuration
+%autosetup -S git
 
 %build
-autoreconf
+autoreconf -f -i
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
- %configure --disable-static --enable-compile-warnings=maximum --disable-wayland-egl-server)
+ %configure --disable-static %{?disable_wayland} --enable-compile-warnings=maximum --with-libwacom)
 
 SHOULD_HAVE_DEFINED="HAVE_SM HAVE_RANDR HAVE_STARTUP_NOTIFICATION"
 
@@ -215,9 +215,69 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
-* Tue Oct 10 2017 Rui Matos <rmatos@redhat.com> - 3.22.3-12
+* Fri Feb 23 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-13
+- Fix pad ring/strip modes
+  Resolves: #1543633
+
+* Mon Feb 19 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-12
+- Apply settings on current stylus tools instantly
+  Resolves: #1543693
+
+* Wed Feb 14 2018 Jonas Ådahl <jadahl@redhat.com> - 3.26.2-11
+- Fix GPU memory purge error handling
+  Resolves: #1542375
+
+* Tue Feb 13 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-10
+- Detect CLUTTER_TOUCHPAD_DEVICE on all Synaptics devices
+  Resolves: #1499788
+- Fix tablet pressure curve configuration not being applied
+  Resolves: #1543693
+
+* Tue Feb 13 2018 Ray Strode <rstrode@redhat.com> - 3.26.2-9
+- Fix VNC sessions
+  Resolves: #1543073
+
+* Wed Feb 07 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-8
+- Avoid XCloseDevice on active XI2 devices
+  Resolves: #1540790
+
+* Wed Feb 07 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-7
+- Fix crash during session saving
+  Resolves: #1535080
+- Fix XWayland prevented from starting
+  Resolves: #1540986
+
+* Wed Nov 29 2017 Rui Matos <rmatos@redhat.com> - 3.26.2-6
+- Fix a crash resizing windows while headless
+  Resolves: #1516408
+
+* Wed Nov 29 2017 Rui Matos <rmatos@redhat.com> - 3.26.2-5
+- Fix for certain multi-monitor configurations not being remembered
+  Resolves: #1516404
+
+* Wed Nov 08 2017 Ray Strode <rstrode@redhat.com> - 3.26.2-4
+- Fix crash with screen recorder
+  Resolves: #1508903
+
+* Tue Nov  7 2017 Rui Matos <rmatos@redhat.com> - 3.26.2-3
+- Fix external monitor layout patch to avoid a crash
+- Resolves: #1481386
+
+* Mon Nov  6 2017 Rui Matos <rmatos@redhat.com> - 3.26.2-2
+- Fix stereo patch to fail gracefully on Xwayland
+- Resolves: #1481386
+
+* Fri Nov 03 2017 Kalev Lember <klember@redhat.com> - 3.26.2-1
+- Update to 3.26.2
+- Resolves: #1481386
+
+* Thu Oct 26 2017 Rui Matos <rmatos@redhat.com> - 3.26.1-2
 - Add support for plain old X device configuration
-- Resolves: #1515138
+  Resolves: #1478397
+
+* Fri Oct 06 2017 Florian Müllner <fmuellner@redhat.com> - 3.26.1-1
+- Update to 3.26.1
+  Resolves: #1481386
 
 * Mon Jun 26 2017 Florian Müllner <fmuellner@redhat.com> - 3.24.3-11
 - Prevent crash when removing workspace with on-all-workspaces windows
