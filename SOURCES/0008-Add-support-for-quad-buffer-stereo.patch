@@ -1,7 +1,7 @@
-From 1292ea32ce34e804b709af0cdbc9fda87d142e9b Mon Sep 17 00:00:00 2001
+From 7940ea62307044c056c16f1534e3e8e94cc7a352 Mon Sep 17 00:00:00 2001
 From: "Owen W. Taylor" <otaylor@fishsoup.net>
 Date: Thu, 8 May 2014 18:44:15 -0400
-Subject: [PATCH 8/8] Add support for quad-buffer stereo
+Subject: [PATCH 7/8] Add support for quad-buffer stereo
 
 Track the stereo status of windows using the new EXT_stereo_tree
 GLX extension.
@@ -23,7 +23,7 @@ texture_from_pixmap.
  src/compositor/compositor.c                  | 128 ++++++++++++++++++++++
  src/compositor/meta-shaped-texture-private.h |   5 +-
  src/compositor/meta-shaped-texture.c         | 157 ++++++++++++++++++++-------
- src/compositor/meta-surface-actor-wayland.c  |   2 +-
+ src/compositor/meta-surface-actor-wayland.c  |  10 +-
  src/compositor/meta-surface-actor-x11.c      |  56 ++++++++--
  src/compositor/meta-surface-actor-x11.h      |   5 +
  src/compositor/meta-window-actor-private.h   |   5 +
@@ -31,15 +31,16 @@ texture_from_pixmap.
  src/core/main.c                              |   4 +
  src/core/stereo.c                            | 153 ++++++++++++++++++++++++++
  src/core/stereo.h                            |  28 +++++
- 13 files changed, 526 insertions(+), 50 deletions(-)
+ src/wayland/meta-wayland-surface.c           |   2 +-
+ 14 files changed, 535 insertions(+), 51 deletions(-)
  create mode 100644 src/core/stereo.c
  create mode 100644 src/core/stereo.h
 
 diff --git a/src/Makefile.am b/src/Makefile.am
-index da4e3df..aea37da 100644
+index 6aef50de8..8c680602c 100644
 --- a/src/Makefile.am
 +++ b/src/Makefile.am
-@@ -233,6 +233,8 @@ libmutter_la_SOURCES =				\
+@@ -281,6 +281,8 @@ libmutter_@LIBMUTTER_API_VERSION@_la_SOURCES =	\
  	core/stack.h				\
  	core/stack-tracker.c			\
  	core/stack-tracker.h			\
@@ -49,7 +50,7 @@ index da4e3df..aea37da 100644
  	meta/util.h				\
  	core/util-private.h			\
 diff --git a/src/compositor/compositor-private.h b/src/compositor/compositor-private.h
-index 4629fa5..27813ba 100644
+index ba58bf175..1c257b5ee 100644
 --- a/src/compositor/compositor-private.h
 +++ b/src/compositor/compositor-private.h
 @@ -21,6 +21,10 @@ struct _MetaCompositor
@@ -63,7 +64,7 @@ index 4629fa5..27813ba 100644
    guint           server_time_is_monotonic_time : 1;
    guint           no_mipmaps  : 1;
  
-@@ -59,6 +63,11 @@ void     meta_end_modal_for_plugin   (MetaCompositor   *compositor,
+@@ -61,6 +65,11 @@ void     meta_end_modal_for_plugin   (MetaCompositor   *compositor,
  gint64 meta_compositor_monotonic_time_to_server_time (MetaDisplay *display,
                                                        gint64       monotonic_time);
  
@@ -76,7 +77,7 @@ index 4629fa5..27813ba 100644
                                     MetaWindow     *window);
  
 diff --git a/src/compositor/compositor.c b/src/compositor/compositor.c
-index f001dfd..f8198d5 100644
+index 17e8a55dd..a1bf1a8f8 100644
 --- a/src/compositor/compositor.c
 +++ b/src/compositor/compositor.c
 @@ -70,6 +70,8 @@
@@ -86,9 +87,9 @@ index f001dfd..f8198d5 100644
 +#include "stack-tracker.h"
 +#include "stereo.h"
  #include "util-private.h"
+ #include "backends/meta-dnd-private.h"
  #include "frame.h"
- #include <X11/extensions/shape.h>
-@@ -477,6 +479,97 @@ redirect_windows (MetaScreen *screen)
+@@ -482,6 +484,97 @@ redirect_windows (MetaScreen *screen)
      }
  }
  
@@ -125,7 +126,7 @@ index f001dfd..f8198d5 100644
 +  extensions_string = query_extensions_string (xdisplay,
 +                                               meta_screen_get_screen_number (screen));
 +
-+  return strstr (extensions_string, "EXT_stereo_tree") != 0;
++  return extensions_string && strstr (extensions_string, "EXT_stereo_tree") != 0;
 +}
 +
 +#include <GL/gl.h>
@@ -186,7 +187,7 @@ index f001dfd..f8198d5 100644
  void
  meta_compositor_manage (MetaCompositor *compositor)
  {
-@@ -485,6 +578,8 @@ meta_compositor_manage (MetaCompositor *compositor)
+@@ -490,6 +583,8 @@ meta_compositor_manage (MetaCompositor *compositor)
    MetaScreen *screen = display->screen;
    MetaBackend *backend = meta_get_backend ();
  
@@ -195,7 +196,7 @@ index f001dfd..f8198d5 100644
    meta_screen_set_cm_selection (display->screen);
  
    compositor->stage = meta_backend_get_stage (backend);
-@@ -749,6 +844,23 @@ meta_compositor_process_event (MetaCompositor *compositor,
+@@ -757,6 +852,23 @@ meta_compositor_process_event (MetaCompositor *compositor,
        if (window)
          process_damage (compositor, (XDamageNotifyEvent *) event, window);
      }
@@ -219,7 +220,7 @@ index f001dfd..f8198d5 100644
  
    if (compositor->have_x11_sync_object)
      meta_sync_ring_handle_event (event);
-@@ -923,6 +1035,7 @@ meta_compositor_sync_stack (MetaCompositor  *compositor,
+@@ -957,6 +1069,7 @@ meta_compositor_sync_stack (MetaCompositor  *compositor,
  			    GList	    *stack)
  {
    GList *old_stack;
@@ -227,7 +228,7 @@ index f001dfd..f8198d5 100644
  
    /* This is painful because hidden windows that we are in the process
     * of animating out of existence. They'll be at the bottom of the
-@@ -998,12 +1111,16 @@ meta_compositor_sync_stack (MetaCompositor  *compositor,
+@@ -1032,6 +1145,8 @@ meta_compositor_sync_stack (MetaCompositor  *compositor,
         * near the front of the other.)
         */
        compositor->windows = g_list_prepend (compositor->windows, actor);
@@ -236,15 +237,16 @@ index f001dfd..f8198d5 100644
  
        stack = g_list_remove (stack, window);
        old_stack = g_list_remove (old_stack, actor);
-     }
+@@ -1039,6 +1154,8 @@ meta_compositor_sync_stack (MetaCompositor  *compositor,
  
    sync_actor_stacking (compositor);
-+
+ 
 +  meta_stereo_set_have_stereo_windows (stereo_window_count > 0);
++
+   compositor->top_window_actor = get_top_visible_window_actor (compositor);
  }
  
- void
-@@ -1193,6 +1310,17 @@ meta_compositor_new (MetaDisplay *display)
+@@ -1237,6 +1354,17 @@ meta_compositor_new (MetaDisplay *display)
                                             meta_post_paint_func,
                                             compositor,
                                             NULL);
@@ -263,7 +265,7 @@ index f001dfd..f8198d5 100644
  }
  
 diff --git a/src/compositor/meta-shaped-texture-private.h b/src/compositor/meta-shaped-texture-private.h
-index 1a841de..79912e7 100644
+index 5b3f283c2..189a95312 100644
 --- a/src/compositor/meta-shaped-texture-private.h
 +++ b/src/compositor/meta-shaped-texture-private.h
 @@ -30,8 +30,9 @@
@@ -275,11 +277,11 @@ index 1a841de..79912e7 100644
 +void meta_shaped_texture_set_textures (MetaShapedTexture *stex,
 +                                       CoglTexture       *texture,
 +                                       CoglTexture       *texture_right);
- void meta_shaped_texture_set_fallback_size (MetaShapedTexture *stex,
-                                             guint              fallback_width,
-                                             guint              fallback_height);
+ void meta_shaped_texture_set_is_y_inverted (MetaShapedTexture *stex,
+                                             gboolean           is_y_inverted);
+ void meta_shaped_texture_set_snippet (MetaShapedTexture *stex,
 diff --git a/src/compositor/meta-shaped-texture.c b/src/compositor/meta-shaped-texture.c
-index 5b2630b..830aa67 100644
+index 98346c6ae..b89de03a3 100644
 --- a/src/compositor/meta-shaped-texture.c
 +++ b/src/compositor/meta-shaped-texture.c
 @@ -74,8 +74,10 @@ static guint signals[LAST_SIGNAL];
@@ -291,9 +293,9 @@ index 5b2630b..830aa67 100644
    CoglTexture *texture;
 +  CoglTexture *texture_right;
    CoglTexture *mask_texture;
+   CoglSnippet *snippet;
  
-   /* The region containing only fully opaque pixels */
-@@ -122,8 +124,10 @@ meta_shaped_texture_init (MetaShapedTexture *self)
+@@ -129,8 +131,10 @@ meta_shaped_texture_init (MetaShapedTexture *self)
    priv = self->priv = META_SHAPED_TEXTURE_GET_PRIVATE (self);
  
    priv->paint_tower = meta_texture_tower_new ();
@@ -303,8 +305,8 @@ index 5b2630b..830aa67 100644
 +  priv->texture_right = NULL;
    priv->mask_texture = NULL;
    priv->create_mipmaps = TRUE;
- }
-@@ -173,11 +177,11 @@ meta_shaped_texture_dispose (GObject *object)
+   priv->is_y_inverted = TRUE;
+@@ -191,11 +195,11 @@ meta_shaped_texture_dispose (GObject *object)
    MetaShapedTexture *self = (MetaShapedTexture *) object;
    MetaShapedTexturePrivate *priv = self->priv;
  
@@ -319,7 +321,7 @@ index 5b2630b..830aa67 100644
    g_clear_pointer (&priv->opaque_region, cairo_region_destroy);
  
    meta_shaped_texture_set_mask_texture (self, NULL);
-@@ -271,8 +275,9 @@ paint_clipped_rectangle (CoglFramebuffer       *fb,
+@@ -326,8 +330,9 @@ paint_clipped_rectangle (CoglFramebuffer       *fb,
  }
  
  static void
@@ -331,7 +333,7 @@ index 5b2630b..830aa67 100644
  {
    MetaShapedTexturePrivate *priv;
    guint width, height;
-@@ -283,8 +288,11 @@ set_cogl_texture (MetaShapedTexture *stex,
+@@ -338,8 +343,11 @@ set_cogl_texture (MetaShapedTexture *stex,
  
    if (priv->texture)
      cogl_object_unref (priv->texture);
@@ -343,7 +345,7 @@ index 5b2630b..830aa67 100644
  
    if (cogl_tex != NULL)
      {
-@@ -298,6 +306,9 @@ set_cogl_texture (MetaShapedTexture *stex,
+@@ -353,6 +361,9 @@ set_cogl_texture (MetaShapedTexture *stex,
        height = 0;
      }
  
@@ -353,7 +355,7 @@ index 5b2630b..830aa67 100644
    if (priv->tex_width != width ||
        priv->tex_height != height)
      {
-@@ -313,52 +324,41 @@ set_cogl_texture (MetaShapedTexture *stex,
+@@ -368,52 +379,41 @@ set_cogl_texture (MetaShapedTexture *stex,
     * previous buffer. We only queue a redraw in response to surface
     * damage. */
  
@@ -425,7 +427,7 @@ index 5b2630b..830aa67 100644
    tex_width = priv->tex_width;
    tex_height = priv->tex_height;
  
-@@ -519,6 +519,76 @@ meta_shaped_texture_paint (ClutterActor *actor)
+@@ -574,6 +574,76 @@ meta_shaped_texture_paint (ClutterActor *actor)
  }
  
  static void
@@ -502,7 +504,7 @@ index 5b2630b..830aa67 100644
  meta_shaped_texture_get_preferred_width (ClutterActor *self,
                                           gfloat        for_height,
                                           gfloat       *min_width_p,
-@@ -637,6 +707,12 @@ meta_shaped_texture_set_create_mipmaps (MetaShapedTexture *stex,
+@@ -692,6 +762,12 @@ meta_shaped_texture_set_create_mipmaps (MetaShapedTexture *stex,
        priv->create_mipmaps = create_mipmaps;
        base_texture = create_mipmaps ? priv->texture : NULL;
        meta_texture_tower_set_base_texture (priv->paint_tower, base_texture);
@@ -515,7 +517,7 @@ index 5b2630b..830aa67 100644
      }
  }
  
-@@ -702,6 +778,8 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
+@@ -757,6 +833,8 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
      return FALSE;
  
    meta_texture_tower_update_area (priv->paint_tower, x, y, width, height);
@@ -524,7 +526,7 @@ index 5b2630b..830aa67 100644
  
    unobscured_region = effective_unobscured_region (stex);
    if (unobscured_region)
-@@ -734,17 +812,18 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
+@@ -789,17 +867,18 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
  }
  
  /**
@@ -548,20 +550,35 @@ index 5b2630b..830aa67 100644
  
  /**
 diff --git a/src/compositor/meta-surface-actor-wayland.c b/src/compositor/meta-surface-actor-wayland.c
-index 33036d8..f38c7d3 100644
+index 551322573..6ca68eb64 100644
 --- a/src/compositor/meta-surface-actor-wayland.c
 +++ b/src/compositor/meta-surface-actor-wayland.c
-@@ -477,7 +477,7 @@ meta_surface_actor_wayland_set_texture (MetaSurfaceActorWayland *self,
-                                         CoglTexture *texture)
- {
-   MetaShapedTexture *stex = meta_surface_actor_get_texture (META_SURFACE_ACTOR (self));
--  meta_shaped_texture_set_texture (stex, texture);
-+  meta_shaped_texture_set_textures (stex, texture, NULL);
+@@ -403,7 +403,7 @@ meta_surface_actor_wayland_dispose (GObject *object)
+   MetaShapedTexture *stex =
+     meta_surface_actor_get_texture (META_SURFACE_ACTOR (self));
+ 
+-  meta_shaped_texture_set_texture (stex, NULL);
++  meta_shaped_texture_set_textures (stex, NULL, NULL);
+   if (priv->surface)
+     {
+       g_object_remove_weak_pointer (G_OBJECT (priv->surface),
+@@ -462,6 +462,14 @@ meta_surface_actor_wayland_new (MetaWaylandSurface *surface)
+   return META_SURFACE_ACTOR (self);
  }
  
++void
++meta_surface_actor_wayland_set_texture (MetaSurfaceActorWayland *self,
++                                        CoglTexture *texture)
++{
++  MetaShapedTexture *stex = meta_surface_actor_get_texture (META_SURFACE_ACTOR (self));
++  meta_shaped_texture_set_textures (stex, texture, NULL);
++}
++
  MetaWaylandSurface *
+ meta_surface_actor_wayland_get_surface (MetaSurfaceActorWayland *self)
+ {
 diff --git a/src/compositor/meta-surface-actor-x11.c b/src/compositor/meta-surface-actor-x11.c
-index d32aeb6..52db380 100644
+index d32aeb68a..52db3808e 100644
 --- a/src/compositor/meta-surface-actor-x11.c
 +++ b/src/compositor/meta-surface-actor-x11.c
 @@ -31,6 +31,7 @@
@@ -699,7 +716,7 @@ index d32aeb6..52db380 100644
 +  return priv->stereo;
 +}
 diff --git a/src/compositor/meta-surface-actor-x11.h b/src/compositor/meta-surface-actor-x11.h
-index 0e692ee..4b2eccc 100644
+index 0e692ee0f..4b2ecccb1 100644
 --- a/src/compositor/meta-surface-actor-x11.h
 +++ b/src/compositor/meta-surface-actor-x11.h
 @@ -64,6 +64,11 @@ MetaSurfaceActor * meta_surface_actor_x11_new (MetaWindow *window);
@@ -715,7 +732,7 @@ index 0e692ee..4b2eccc 100644
  
  #endif /* __META_SURFACE_ACTOR_X11_H__ */
 diff --git a/src/compositor/meta-window-actor-private.h b/src/compositor/meta-window-actor-private.h
-index 72dcd14..035d756 100644
+index 72dcd1451..035d756b2 100644
 --- a/src/compositor/meta-window-actor-private.h
 +++ b/src/compositor/meta-window-actor-private.h
 @@ -59,4 +59,9 @@ void meta_window_actor_effect_completed (MetaWindowActor  *actor,
@@ -729,10 +746,10 @@ index 72dcd14..035d756 100644
 +
  #endif /* META_WINDOW_ACTOR_PRIVATE_H */
 diff --git a/src/compositor/meta-window-actor.c b/src/compositor/meta-window-actor.c
-index 9395caa..f763964 100644
+index 1184cd422..773e6d09d 100644
 --- a/src/compositor/meta-window-actor.c
 +++ b/src/compositor/meta-window-actor.c
-@@ -2146,3 +2146,25 @@ meta_window_actor_sync_updates_frozen (MetaWindowActor *self)
+@@ -2150,3 +2150,25 @@ meta_window_actor_sync_updates_frozen (MetaWindowActor *self)
  
    meta_window_actor_set_updates_frozen (self, meta_window_updates_are_frozen (window));
  }
@@ -759,7 +776,7 @@ index 9395caa..f763964 100644
 +    return FALSE;
 +}
 diff --git a/src/core/main.c b/src/core/main.c
-index 25586be..23d9d6d 100644
+index dc1f1c4f6..2c1160711 100644
 --- a/src/core/main.c
 +++ b/src/core/main.c
 @@ -47,6 +47,7 @@
@@ -770,9 +787,9 @@ index 25586be..23d9d6d 100644
  #include <meta/errors.h>
  #include "ui.h"
  #include <meta/prefs.h>
-@@ -490,6 +491,9 @@ meta_init (void)
+@@ -566,6 +567,9 @@ meta_init (void)
  
-   meta_init_backend (backend_type);
+   meta_init_backend (backend_gtype);
  
 +  if (!meta_is_wayland_compositor ())
 +    meta_stereo_init ();
@@ -782,7 +799,7 @@ index 25586be..23d9d6d 100644
  #ifdef HAVE_WAYLAND
 diff --git a/src/core/stereo.c b/src/core/stereo.c
 new file mode 100644
-index 0000000..5a232b6
+index 000000000..5a232b67c
 --- /dev/null
 +++ b/src/core/stereo.c
 @@ -0,0 +1,153 @@
@@ -941,7 +958,7 @@ index 0000000..5a232b6
 +}
 diff --git a/src/core/stereo.h b/src/core/stereo.h
 new file mode 100644
-index 0000000..ccd1d70
+index 000000000..ccd1d702a
 --- /dev/null
 +++ b/src/core/stereo.h
 @@ -0,0 +1,28 @@
@@ -973,6 +990,19 @@ index 0000000..ccd1d70
 +void     meta_stereo_finish_restart          (void);
 +
 +#endif
+diff --git a/src/wayland/meta-wayland-surface.c b/src/wayland/meta-wayland-surface.c
+index 6f9df37da..d353ae5d0 100644
+--- a/src/wayland/meta-wayland-surface.c
++++ b/src/wayland/meta-wayland-surface.c
+@@ -789,7 +789,7 @@ apply_pending_state (MetaWaylandSurface      *surface,
+               snippet = meta_wayland_buffer_create_snippet (pending->buffer);
+               is_y_inverted = meta_wayland_buffer_is_y_inverted (pending->buffer);
+ 
+-              meta_shaped_texture_set_texture (stex, texture);
++              meta_shaped_texture_set_textures (stex, texture, NULL);
+               meta_shaped_texture_set_snippet (stex, snippet);
+               meta_shaped_texture_set_is_y_inverted (stex, is_y_inverted);
+               g_clear_pointer (&snippet, cogl_object_unref);
 -- 
-2.9.3
+2.14.2
 

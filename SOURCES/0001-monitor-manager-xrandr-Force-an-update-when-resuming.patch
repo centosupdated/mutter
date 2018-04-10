@@ -1,21 +1,21 @@
-From 677c216fbf52e5cbc1d5f0890ebc1ee9216cfd27 Mon Sep 17 00:00:00 2001
+From ed7cad0561b79e68ddd91f0e12042087199676ea Mon Sep 17 00:00:00 2001
 From: Rui Matos <tiagomatos@gmail.com>
 Date: Sun, 25 Oct 2015 16:14:58 +0100
-Subject: [PATCH] monitor-manager-xrandr: Force an update when resuming from
- suspend
+Subject: [PATCH 3/8] monitor-manager-xrandr: Force an update when resuming
+ from suspend
 
 The stack below us isn't as reliable as we'd like and in some cases
 doesn't generate RRScreenChangeNotify events when e.g. resuming a
 laptop on a dock, meaning that we'd miss newly attached outputs.
 ---
- src/backends/x11/meta-monitor-manager-xrandr.c | 157 +++++++++++++++++++------
- 1 file changed, 122 insertions(+), 35 deletions(-)
+ src/backends/x11/meta-monitor-manager-xrandr.c | 188 ++++++++++++++++++-------
+ 1 file changed, 137 insertions(+), 51 deletions(-)
 
 diff --git a/src/backends/x11/meta-monitor-manager-xrandr.c b/src/backends/x11/meta-monitor-manager-xrandr.c
-index 4a27b3a14..aa3ff76f5 100644
+index 8d1bdfb69..d451fcccc 100644
 --- a/src/backends/x11/meta-monitor-manager-xrandr.c
 +++ b/src/backends/x11/meta-monitor-manager-xrandr.c
-@@ -58,6 +58,11 @@ struct _MetaMonitorManagerXrandr
+@@ -61,6 +61,11 @@ struct _MetaMonitorManagerXrandr
    XRRScreenResources *resources;
    int rr_event_base;
    int rr_error_base;
@@ -25,9 +25,9 @@ index 4a27b3a14..aa3ff76f5 100644
 +
 +  gboolean need_hardware_poll;
    gboolean has_randr15;
- };
  
-@@ -763,8 +768,15 @@ meta_monitor_manager_xrandr_read_current (MetaMonitorManager *manager)
+   xcb_timestamp_t last_xrandr_set_timestamp;
+@@ -787,8 +792,15 @@ meta_monitor_manager_xrandr_read_current (MetaMonitorManager *manager)
    manager->screen_width = WidthOfScreen (screen);
    manager->screen_height = HeightOfScreen (screen);
  
@@ -45,9 +45,9 @@ index 4a27b3a14..aa3ff76f5 100644
    if (!resources)
      return;
  
-@@ -1414,6 +1426,100 @@ meta_monitor_manager_xrandr_init_monitors(MetaMonitorManagerXrandr *manager_xran
+@@ -1910,6 +1922,115 @@ meta_monitor_manager_xrandr_get_default_layout_mode (MetaMonitorManager *manager
+   return META_LOGICAL_MONITOR_LAYOUT_MODE_PHYSICAL;
  }
- #endif
  
 +static gboolean
 +is_xvnc (MetaMonitorManager *manager)
@@ -65,25 +65,40 @@ index 4a27b3a14..aa3ff76f5 100644
 +meta_monitor_manager_xrandr_update (MetaMonitorManagerXrandr *manager_xrandr)
 +{
 +  MetaMonitorManager *manager = META_MONITOR_MANAGER (manager_xrandr);
-+  gboolean hotplug;
++  gboolean is_hotplug;
++  gboolean is_our_configuration;
 +  unsigned int timestamp;
 +
-+  meta_monitor_manager_read_current_config (manager);
++  meta_monitor_manager_read_current_state (manager);
 +
 +  timestamp = manager_xrandr->resources->timestamp;
 +  if (is_xvnc (manager))
 +    timestamp += 100;
 +
-+  hotplug = timestamp < manager_xrandr->resources->configTimestamp;
-+  if (hotplug)
++  is_hotplug = (timestamp < manager_xrandr->resources->configTimestamp);
++  is_our_configuration = (manager_xrandr->resources->timestamp ==
++                          manager_xrandr->last_xrandr_set_timestamp);
++  if (is_hotplug)
 +    {
-+      /* This is a hotplug event, so go ahead and build a new configuration. */
 +      meta_monitor_manager_on_hotplug (manager);
 +    }
 +  else
 +    {
-+      /* Something else changed -- tell the world about it. */
-+      meta_monitor_manager_rebuild_derived (manager);
++      MetaMonitorsConfig *config;
++
++      if (is_our_configuration)
++        {
++          MetaMonitorConfigManager *config_manager =
++            meta_monitor_manager_get_config_manager (manager);
++
++          config = meta_monitor_config_manager_get_current (config_manager);
++        }
++      else
++        {
++          config = NULL;
++        }
++
++      meta_monitor_manager_rebuild_derived (manager, config);
 +    }
 +}
 +
@@ -146,7 +161,7 @@ index 4a27b3a14..aa3ff76f5 100644
  static void
  meta_monitor_manager_xrandr_init (MetaMonitorManagerXrandr *manager_xrandr)
  {
-@@ -1449,6 +1555,15 @@ meta_monitor_manager_xrandr_init (MetaMonitorManagerXrandr *manager_xrandr)
+@@ -1948,6 +2069,15 @@ meta_monitor_manager_xrandr_init (MetaMonitorManagerXrandr *manager_xrandr)
        meta_monitor_manager_xrandr_init_monitors (manager_xrandr);
  #endif
      }
@@ -162,9 +177,9 @@ index 4a27b3a14..aa3ff76f5 100644
  }
  
  static void
-@@ -1460,6 +1575,10 @@ meta_monitor_manager_xrandr_finalize (GObject *object)
-     XRRFreeScreenResources (manager_xrandr->resources);
-   manager_xrandr->resources = NULL;
+@@ -1962,6 +2092,10 @@ meta_monitor_manager_xrandr_finalize (GObject *object)
+   g_hash_table_destroy (manager_xrandr->tiled_monitor_atoms);
+   g_free (manager_xrandr->supported_scales);
  
 +  if (manager_xrandr->logind_watch_id > 0)
 +    g_bus_unwatch_name (manager_xrandr->logind_watch_id);
@@ -173,8 +188,8 @@ index 4a27b3a14..aa3ff76f5 100644
    G_OBJECT_CLASS (meta_monitor_manager_xrandr_parent_class)->finalize (object);
  }
  
-@@ -1484,48 +1603,16 @@ meta_monitor_manager_xrandr_class_init (MetaMonitorManagerXrandrClass *klass)
- #endif
+@@ -1996,64 +2130,16 @@ meta_monitor_manager_xrandr_class_init (MetaMonitorManagerXrandrClass *klass)
+     g_quark_from_static_string ("-meta-monitor-xrandr-data");
  }
  
 -static gboolean
@@ -194,7 +209,8 @@ index 4a27b3a14..aa3ff76f5 100644
  					   XEvent                   *event)
  {
 -  MetaMonitorManager *manager = META_MONITOR_MANAGER (manager_xrandr);
--  gboolean hotplug;
+-  gboolean is_hotplug;
+-  gboolean is_our_configuration;
 -  unsigned int timestamp;
 -
    if ((event->type - manager_xrandr->rr_event_base) != RRScreenChangeNotify)
@@ -202,27 +218,42 @@ index 4a27b3a14..aa3ff76f5 100644
  
    XRRUpdateConfiguration (event);
  
--  meta_monitor_manager_read_current_config (manager);
+-  meta_monitor_manager_read_current_state (manager);
+-
 -
 -  timestamp = manager_xrandr->resources->timestamp;
 -  if (is_xvnc (manager))
 -    timestamp += 100;
 -
--  hotplug = timestamp < manager_xrandr->resources->configTimestamp;
--  if (hotplug)
+-  is_hotplug = (timestamp < manager_xrandr->resources->configTimestamp);
+-  is_our_configuration = (manager_xrandr->resources->timestamp ==
+-                          manager_xrandr->last_xrandr_set_timestamp);
+-  if (is_hotplug)
 -    {
--      /* This is a hotplug event, so go ahead and build a new configuration. */
 -      meta_monitor_manager_on_hotplug (manager);
 -    }
 -  else
 -    {
--      /* Something else changed -- tell the world about it. */
--      meta_monitor_manager_rebuild_derived (manager);
+-      MetaMonitorsConfig *config;
+-
+-      if (is_our_configuration)
+-        {
+-          MetaMonitorConfigManager *config_manager =
+-            meta_monitor_manager_get_config_manager (manager);
+-
+-          config = meta_monitor_config_manager_get_current (config_manager);
+-        }
+-      else
+-        {
+-          config = NULL;
+-        }
+-
+-      meta_monitor_manager_xrandr_rebuild_derived (manager, config);
 -    }
 +  meta_monitor_manager_xrandr_update (manager_xrandr);
  
    return TRUE;
  }
 -- 
-2.12.0
+2.14.2
 
