@@ -11,7 +11,7 @@
 
 Name:          mutter
 Version:       3.26.2
-Release:       13%{?dist}
+Release:       14%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -39,6 +39,7 @@ Patch10: 0001-backends-x11-wacom-pressure-curve-is-a-32-bit-proper.patch
 Patch11:  0001-renderer-x11-Enable-GPU-memory-purge-error-extension.patch
 Patch12:  0001-backends-Monitor-changes-in-active-tools-settings.patch
 Patch13:  0001-clutter-x11-Implement-missing-ClutterInputDevice-pad.patch
+Patch14:  wacom-pro-pen-3d.patch
 
 # http://bugzilla.gnome.org/show_bug.cgi?id=733277
 Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
@@ -215,6 +216,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Tue Apr 17 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-14
+- Add support for Wacom Pro Pen 3D styli
+  Resolves: #1568702
+
 * Fri Feb 23 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-13
 - Fix pad ring/strip modes
   Resolves: #1543633
