@@ -11,7 +11,7 @@
 
 Name:          mutter
 Version:       3.26.2
-Release:       14%{?dist}
+Release:       15%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -45,6 +45,8 @@ Patch14:  wacom-pro-pen-3d.patch
 Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
 Patch21: 0001-build-Lower-automake-requirement.patch
 
+Patch23: 0001-backends-x11-Fix-time-comparison-bug-causing-hang.patch
+
 # el7 patches
 Patch100: 0001-Revert-build-Require-libgudev-232.patch
 Patch101: 0001-rhel7-Fix-build-for-el7.patch
@@ -58,7 +60,6 @@ Patch108: 0001-wayland-Do-not-fail-on-stalled-.X11-unix-entries.patch
 Patch109: 0001-main-be-more-aggressive-in-assuming-X11-backend.patch
 
 Patch500: 0001-clutter-stage-don-t-use-deprecated-api.patch
-
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -216,6 +217,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Tue Jul 17 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-15
+- Fix time comparison bug causing hang
+  Resolves: #1601948
+
 * Tue Apr 17 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-14
 - Add support for Wacom Pro Pen 3D styli
   Resolves: #1568702
