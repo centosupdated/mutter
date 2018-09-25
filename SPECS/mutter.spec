@@ -11,7 +11,7 @@
 
 Name:          mutter
 Version:       3.26.2
-Release:       15%{?dist}
+Release:       17%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -46,6 +46,7 @@ Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
 Patch21: 0001-build-Lower-automake-requirement.patch
 
 Patch23: 0001-backends-x11-Fix-time-comparison-bug-causing-hang.patch
+Patch24: fix-transient-close-crash.patch
 
 # el7 patches
 Patch100: 0001-Revert-build-Require-libgudev-232.patch
@@ -217,6 +218,14 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Tue Aug 28 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-17
+- Fix crash when transient dialog closes during drag operation
+- Resolves: #1622036
+
+* Wed Aug 08 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-16
+- Fix support for external monitor configurations
+- Resolves: #1622000
+
 * Tue Jul 17 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-15
 - Fix time comparison bug causing hang
   Resolves: #1601948
