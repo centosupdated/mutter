@@ -3,27 +3,28 @@
 %global gsettings_desktop_schemas_version 3.21.4
 %global json_glib_version 0.12.0
 %global libinput_version 1.4
-%global wayland_protocols_version 1.9.0
 
 %ifarch s390 s390x
 %global disable_wayland --disable-wayland-egl-server --disable-wayland --disable-native-backend
 %endif
 
 Name:          mutter
-Version:       3.26.2
-Release:       17%{?dist}
+Version:       3.28.3
+Release:       4%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
 #VCS:          git:git://git.gnome.org/mutter
 URL:           http://www.gnome.org
-Source0:       http://download.gnome.org/sources/%{name}/3.26/%{name}-%{version}.tar.xz
+Source0:       http://download.gnome.org/sources/%{name}/3.28/%{name}-%{version}.tar.xz
 
 Patch0:  startup-notification.patch
 
 Patch1:  deal-more-gracefully-with-oversized-windows.patch
 
+# Work-around for Xvnc resizing (#1265511)
 Patch2:  0001-monitor-manager-xrandr-Work-around-spurious-hotplugs.patch
+
 Patch3:  0001-monitor-manager-xrandr-Force-an-update-when-resuming.patch
 Patch4:  0001-monitor-manager-Consider-external-layout-before-defa.patch
 
@@ -32,35 +33,31 @@ Patch6:  0001-backends-x11-Support-synaptics-configuration.patch
 
 Patch7:  0001-window-actor-Special-case-shaped-Java-windows.patch
 
-Patch8:  0001-backends-x11-Preserve-XI1-XDevice-throughout-Clutter.patch
 Patch9:  0001-clutter-Extend-touchpad-device-property-check-for-Sy.patch
-Patch10: 0001-backends-x11-wacom-pressure-curve-is-a-32-bit-proper.patch
-
-Patch11:  0001-renderer-x11-Enable-GPU-memory-purge-error-extension.patch
-Patch12:  0001-backends-Monitor-changes-in-active-tools-settings.patch
-Patch13:  0001-clutter-x11-Implement-missing-ClutterInputDevice-pad.patch
-Patch14:  wacom-pro-pen-3d.patch
+Patch10: 0001-clutter-x11-Implement-keycode-lookup-from-keysyms-on.patch
 
 # http://bugzilla.gnome.org/show_bug.cgi?id=733277
 Patch20: 0008-Add-support-for-quad-buffer-stereo.patch
 Patch21: 0001-build-Lower-automake-requirement.patch
 
-Patch23: 0001-backends-x11-Fix-time-comparison-bug-causing-hang.patch
-Patch24: fix-transient-close-crash.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1618632
+# https://bugzilla.redhat.com/show_bug.cgi?id=1497303
+Patch31: 0001-monitor-manager-only-reuse-initial-config-if-monitor.patch
 
 # el7 patches
 Patch100: 0001-Revert-build-Require-libgudev-232.patch
 Patch101: 0001-rhel7-Fix-build-for-el7.patch
-Patch102: mutter-3.26.0-hybrid-gpus.patch
 Patch103: 0001-wayland-enable-scale-monitor-framebuffer-by-default.patch
 Patch104: add-support-for-plain-old-x-device-configuration.patch
-Patch105: remember-saved-multi-monitor-configuration.patch
-Patch106: 0003-window-wayland-Handle-resizing-when-headless.patch
-Patch107: fix-session-save-crash.patch
-Patch108: 0001-wayland-Do-not-fail-on-stalled-.X11-unix-entries.patch
 Patch109: 0001-main-be-more-aggressive-in-assuming-X11-backend.patch
+Patch110: 0001-clutter-Only-reset-scroll-axes-on-slave-devices.patch
+Patch111: fix-crash-when-modal-closes-during-drag.patch
 
-Patch500: 0001-clutter-stage-don-t-use-deprecated-api.patch
+# Fedora patches:
+# Upload HW cursor on demand, avoiding stuttering on hybrid GPU laptops
+Patch201: hw-cursor-on-demand-gnome-3-28.patch
+# Check hw support for calculated view transform
+Patch202: 0001-renderer-native-Check-calculated-transform-when-crea.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -91,6 +88,7 @@ BuildRequires: mesa-libGLES-devel
 BuildRequires: mesa-libGL-devel
 BuildRequires: mesa-libgbm-devel
 BuildRequires: pam-devel
+BuildRequires: systemd-devel
 BuildRequires: upower-devel
 BuildRequires: xkeyboard-config-devel
 BuildRequires: zenity
@@ -110,7 +108,6 @@ BuildRequires: libgudev1-devel
 %ifnarch s390 s390x
 BuildRequires: libwayland-server-devel
 BuildRequires: libinput-devel >= %{libinput_version}
-BuildRequires: wayland-protocols-devel >= %{wayland_protocols_version}
 %endif
 
 Obsoletes: mutter-wayland < 3.13.0
@@ -128,7 +125,6 @@ Requires: dbus-x11
 Requires: zenity
 
 Requires:      json-glib%{?_isa} >= %{json_glib_version}
-
 %ifnarch s390 s390x
 Requires:      libinput%{?_isa} >= %{libinput_version}
 %endif
@@ -218,21 +214,47 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
-* Tue Aug 28 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-17
-- Fix crash when transient dialog closes during drag operation
-- Resolves: #1622036
+* Fri Sep 21 2018 Ray Strode <rstrode@redhat.com> - 3.28.3-4
+- Fix crasher introduced in the previous build
+  Related: #1497303 1618632
 
-* Wed Aug 08 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-16
+* Wed Sep 19 2018 Ray Strode <rstrode@redhat.com> - 3.28.3-3
+- ensure monitor hotplugged after start up is activated
+  Resolves: #1497303 1618632
+
+* Tue Sep 04 2018 Florian Müllner <fmuellner@redhat.com> - 3.28.3-2
+- Fix non-lowercase letters on virtual key devices
+- Resolves: #1521077
+
+* Wed Aug 01 2018 Kalev Lember <klember@redhat.com> - 3.28.3-1
+- Update to 3.28.3
+- Apply HW cursor on-demand patches
+- Apply monitor transform regression patch
+- Resolves: #1569736
+
+* Thu Jul 26 2018 Florian Müllner <fmuellner@redhat.com> - 3.28.2-5
+- Fix crash when modal closes during drag
+  Resolves: #1581454
+
+* Wed Jul 18 2018 Ray Strode <rstrode@redhat.com> - 3.28.2-4
+- rebuild against correct gnome-desktop
+  Related: #1593782
+
+* Fri Jun 22 2018 Florian Müllner <fmuellner@redhat.com> - 3.28.2-3
 - Fix support for external monitor configurations
-- Resolves: #1622000
+- Resolves: #1585230
 
-* Tue Jul 17 2018 Florian Müllner <fmuellner@redhat.com> - 3.26.2-15
-- Fix time comparison bug causing hang
-  Resolves: #1601948
+* Tue Jun 19 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.28.2-2
+- Update scroll axes only in slave devices
+- Resolves: #1423374
+
+* Mon May 07 2018 Florian Müllner <fmuellner@redhat.com> - 3.28.2-1
+- Update to 3.28.2
+- Resolves: #1569736
 
 * Tue Apr 17 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-14
 - Add support for Wacom Pro Pen 3D styli
-  Resolves: #1568702
+  Resolves: #1564063
 
 * Fri Feb 23 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.26.2-13
 - Fix pad ring/strip modes
