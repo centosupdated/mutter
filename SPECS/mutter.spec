@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       4%{?dist}
+Release:       5%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -43,6 +43,8 @@ Patch21: 0001-build-Lower-automake-requirement.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1618632
 # https://bugzilla.redhat.com/show_bug.cgi?id=1497303
 Patch31: 0001-monitor-manager-only-reuse-initial-config-if-monitor.patch
+
+Patch32: 0001-clutter-Do-not-latch-modifiers-on-modifier-keys.patch
 
 # el7 patches
 Patch100: 0001-Revert-build-Require-libgudev-232.patch
@@ -214,6 +216,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Wed Oct 10 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.28.3-5
+- Do not latch modifiers on modifier keys
+  Resolves: #1637822
+
 * Fri Sep 21 2018 Ray Strode <rstrode@redhat.com> - 3.28.3-4
 - Fix crasher introduced in the previous build
   Related: #1497303 1618632
