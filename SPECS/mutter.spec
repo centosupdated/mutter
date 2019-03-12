@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       5%{?dist}
+Release:       6%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -45,6 +45,9 @@ Patch21: 0001-build-Lower-automake-requirement.patch
 Patch31: 0001-monitor-manager-only-reuse-initial-config-if-monitor.patch
 
 Patch32: 0001-clutter-Do-not-latch-modifiers-on-modifier-keys.patch
+
+# Prevent titlebar from going off-screen (rhbz#1664407)
+Patch33: 0001-constraints-Fix-titlebars-going-off-the-bottom.patch
 
 # el7 patches
 Patch100: 0001-Revert-build-Require-libgudev-232.patch
@@ -216,6 +219,9 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Wed Jan 16 2019 Florian Müllner <fmuellner@redhat.com> - 3.26.2-18
+- Prevent titlebars going off-screen (rhbz#1679913)
+
 * Wed Oct 10 2018 Carlos Garnacho <cgarnach@redhat.com> - 3.28.3-5
 - Do not latch modifiers on modifier keys
   Resolves: #1637822
