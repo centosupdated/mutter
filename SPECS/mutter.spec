@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       6%{?dist}
+Release:       7%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -63,6 +63,9 @@ Patch111: fix-crash-when-modal-closes-during-drag.patch
 Patch201: hw-cursor-on-demand-gnome-3-28.patch
 # Check hw support for calculated view transform
 Patch202: 0001-renderer-native-Check-calculated-transform-when-crea.patch
+
+# Don't ignore 'MetaModes' (#1690760)
+Patch250: inherit-xrandr-metamodes.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -219,6 +222,9 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Mon Mar 18 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-7
+- Don't ignore current mode when deriving current config (#1690760)
+
 * Wed Jan 16 2019 Florian Müllner <fmuellner@redhat.com> - 3.26.2-18
 - Prevent titlebars going off-screen (rhbz#1679913)
 
