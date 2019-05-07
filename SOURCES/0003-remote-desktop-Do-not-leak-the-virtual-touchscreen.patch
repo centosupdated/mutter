@@ -1,0 +1,29 @@
+From 22c109d082c5403902bcc1afb6661f951246c5bd Mon Sep 17 00:00:00 2001
+From: Olivier Fourdan <ofourdan@redhat.com>
+Date: Mon, 19 Nov 2018 11:49:41 +0100
+Subject: [PATCH 03/12] remote-desktop: Do not leak the virtual touchscreen
+
+Virtual keyboard and pointer are freed on session close, but the
+virtual touchscreen isn't.
+
+Avoid a leak by freeing the virtual touchscreen along with the rest of
+virtual devices.
+---
+ src/backends/meta-remote-desktop-session.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/backends/meta-remote-desktop-session.c b/src/backends/meta-remote-desktop-session.c
+index 73bcf66..181b7ea 100644
+--- a/src/backends/meta-remote-desktop-session.c
++++ b/src/backends/meta-remote-desktop-session.c
+@@ -160,6 +160,7 @@ meta_remote_desktop_session_close (MetaRemoteDesktopSession *session)
+ 
+   g_clear_object (&session->virtual_pointer);
+   g_clear_object (&session->virtual_keyboard);
++  g_clear_object (&session->virtual_touchscreen);
+ 
+   meta_dbus_session_notify_closed (META_DBUS_SESSION (session));
+   meta_dbus_remote_desktop_session_emit_closed (skeleton);
+-- 
+2.19.2
+
