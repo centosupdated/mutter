@@ -7,7 +7,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       18%{?dist}
+Release:       19%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -362,6 +362,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter/tests
 
 %changelog
+* Tue Apr 02 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.28.3-19
+- Fix synaptics/evdev driver support forward port to not break tablet pads
+  Resolves: #1687949
+
 * Thu Feb 21 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-18
 - Remove patch enabling monitor framebuffer scaling
   Related: #1668883
