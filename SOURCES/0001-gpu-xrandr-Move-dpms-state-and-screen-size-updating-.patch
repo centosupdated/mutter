@@ -1,4 +1,4 @@
-From 8566bac05088708635e505709be656755f2849a0 Mon Sep 17 00:00:00 2001
+From 7ce6f10f6966ec6e66549a6878ae333d0fe1e84c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jonas=20=C3=85dahl?= <jadahl@gmail.com>
 Date: Wed, 3 Oct 2018 10:50:07 +0200
 Subject: [PATCH 1/2] gpu/xrandr: Move dpms state and screen size updating into
@@ -10,7 +10,7 @@ To be used by no-Xrandr fallback path.
  1 file changed, 46 insertions(+), 24 deletions(-)
 
 diff --git a/src/backends/x11/meta-gpu-xrandr.c b/src/backends/x11/meta-gpu-xrandr.c
-index add80c0d2..a4e187a49 100644
+index add80c0d2d..a4e187a49a 100644
 --- a/src/backends/x11/meta-gpu-xrandr.c
 +++ b/src/backends/x11/meta-gpu-xrandr.c
 @@ -91,31 +91,15 @@ meta_gpu_xrandr_poll_hardware (MetaGpu *gpu)
@@ -110,5 +110,5 @@ index add80c0d2..a4e187a49 100644
    if (gpu_xrandr->need_hardware_poll)
      {
 -- 
-2.21.0
+2.17.1
 

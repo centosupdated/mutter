@@ -1,4 +1,4 @@
-From f5b0e165c71d5114ba5221eea6ac9ec68b8ced94 Mon Sep 17 00:00:00 2001
+From 8950fc632bcf4c3eca2be1c347acaa16b4b8d0c5 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jonas=20=C3=85dahl?= <jadahl@gmail.com>
 Date: Wed, 3 Oct 2018 10:50:47 +0200
 Subject: [PATCH 2/2] monitor-manager/xrandr: Create dummy screen sized monitor
@@ -16,7 +16,7 @@ monitor with a single output, crtc and mode.
  3 files changed, 82 insertions(+)
 
 diff --git a/src/backends/x11/meta-gpu-xrandr.c b/src/backends/x11/meta-gpu-xrandr.c
-index a4e187a49..9397c1f64 100644
+index a4e187a49a..9397c1f64d 100644
 --- a/src/backends/x11/meta-gpu-xrandr.c
 +++ b/src/backends/x11/meta-gpu-xrandr.c
 @@ -147,6 +147,63 @@ update_screen_size (MetaMonitorManagerXrandr *monitor_manager_xrandr)
@@ -94,7 +94,7 @@ index a4e187a49..9397c1f64 100644
      XRRFreeScreenResources (gpu_xrandr->resources);
    gpu_xrandr->resources = NULL;
 diff --git a/src/backends/x11/meta-monitor-manager-xrandr.c b/src/backends/x11/meta-monitor-manager-xrandr.c
-index d0da2c539..26b057a55 100644
+index d0da2c539e..26b057a559 100644
 --- a/src/backends/x11/meta-monitor-manager-xrandr.c
 +++ b/src/backends/x11/meta-monitor-manager-xrandr.c
 @@ -64,6 +64,7 @@ struct _MetaMonitorManagerXrandr
@@ -154,7 +154,7 @@ index d0da2c539..26b057a55 100644
  	 and we don't want to step on its toes */
        XRRSelectInput (manager_xrandr->xdisplay,
 diff --git a/src/backends/x11/meta-monitor-manager-xrandr.h b/src/backends/x11/meta-monitor-manager-xrandr.h
-index f09cbfd83..343c8131e 100644
+index f09cbfd83a..343c8131ee 100644
 --- a/src/backends/x11/meta-monitor-manager-xrandr.h
 +++ b/src/backends/x11/meta-monitor-manager-xrandr.h
 @@ -33,6 +33,8 @@ G_DECLARE_FINAL_TYPE (MetaMonitorManagerXrandr, meta_monitor_manager_xrandr,
@@ -167,5 +167,5 @@ index f09cbfd83..343c8131e 100644
  
  gboolean meta_monitor_manager_xrandr_handle_xevent (MetaMonitorManagerXrandr *manager,
 -- 
-2.21.0
+2.17.1
 
