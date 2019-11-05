@@ -1,4 +1,4 @@
-From 0af0c75dc60166d2755537b8499e9e4a1501e4a8 Mon Sep 17 00:00:00 2001
+From 122d7726e450712b8b2fc85db41e3c8ab7b6ad56 Mon Sep 17 00:00:00 2001
 From: Ray Strode <rstrode@redhat.com>
 Date: Tue, 15 Jan 2019 10:29:55 -0500
 Subject: [PATCH 5/9] backends/native: emit gl-video-memory-purged when
@@ -16,37 +16,10 @@ by logind (which happens on VT switch and on resume).
  1 file changed, 7 insertions(+)
 
 diff --git a/src/backends/native/meta-backend-native.c b/src/backends/native/meta-backend-native.c
-index 042d96ec6..f87c5a066 100644
+index c473681cb..f593197e7 100644
 --- a/src/backends/native/meta-backend-native.c
 +++ b/src/backends/native/meta-backend-native.c
-@@ -618,44 +618,51 @@ meta_activate_session (void)
-       g_warning ("Could not activate session: %s\n", error->message);
-       g_error_free (error);
-       return FALSE;
-     }
- 
-   return TRUE;
- }
- 
- void
- meta_backend_native_pause (MetaBackendNative *native)
- {
-   MetaBackend *backend = META_BACKEND (native);
-   MetaMonitorManager *monitor_manager =
-     meta_backend_get_monitor_manager (backend);
-   MetaMonitorManagerKms *monitor_manager_kms =
-     META_MONITOR_MANAGER_KMS (monitor_manager);
- 
-   clutter_evdev_release_devices ();
-   clutter_egl_freeze_master_clock ();
- 
-   meta_monitor_manager_kms_pause (monitor_manager_kms);
- }
- 
- void meta_backend_native_resume (MetaBackendNative *native)
- {
-   MetaBackend *backend = META_BACKEND (native);
-   MetaMonitorManager *monitor_manager =
+@@ -653,8 +653,15 @@ void meta_backend_native_resume (MetaBackendNative *native)
      meta_backend_get_monitor_manager (backend);
    MetaMonitorManagerKms *monitor_manager_kms =
      META_MONITOR_MANAGER_KMS (monitor_manager);
@@ -54,7 +27,6 @@ index 042d96ec6..f87c5a066 100644
 +  ClutterBackend *clutter_backend = clutter_get_default_backend ();
 +  CoglContext *cogl_context =
 +    clutter_backend_get_cogl_context (clutter_backend);
-   ClutterActor *stage;
    MetaIdleMonitor *idle_monitor;
  
 +  if (cogl_has_feature (cogl_context, COGL_FEATURE_ID_UNSTABLE_TEXTURES))
@@ -63,14 +35,6 @@ index 042d96ec6..f87c5a066 100644
    meta_monitor_manager_kms_resume (monitor_manager_kms);
  
    clutter_evdev_reclaim_devices ();
-   clutter_egl_thaw_master_clock ();
- 
-   stage = meta_backend_get_stage (backend);
-   clutter_actor_queue_redraw (stage);
- 
-   idle_monitor = meta_backend_get_idle_monitor (backend, 0);
-   meta_idle_monitor_reset_idletime (idle_monitor);
- }
 -- 
-2.18.1
+2.21.0
 

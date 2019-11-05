@@ -1,4 +1,4 @@
-From 7f73a6ed3ac3244d8d1ec3ab7a74b5a45a1350d9 Mon Sep 17 00:00:00 2001
+From 4ad8fd80355189ecbde6c38961335ae4be4db8b3 Mon Sep 17 00:00:00 2001
 From: rpm-build <rpm-build>
 Date: Tue, 11 Sep 2018 10:19:44 -0400
 Subject: [PATCH] monitor-manager: only reuse initial-config if monitor
@@ -22,10 +22,10 @@ the start up topology.
  3 files changed, 31 insertions(+), 7 deletions(-)
 
 diff --git a/src/backends/meta-monitor-config-manager.c b/src/backends/meta-monitor-config-manager.c
-index 585ee7034..1ad342a44 100644
+index d64ca1f79..c09edbe00 100644
 --- a/src/backends/meta-monitor-config-manager.c
 +++ b/src/backends/meta-monitor-config-manager.c
-@@ -40,6 +40,7 @@ struct _MetaMonitorConfigManager
+@@ -42,6 +42,7 @@ struct _MetaMonitorConfigManager
    MetaMonitorConfigStore *config_store;
  
    MetaMonitorsConfig *current_config;
@@ -33,7 +33,7 @@ index 585ee7034..1ad342a44 100644
    GQueue config_history;
  };
  
-@@ -579,9 +580,10 @@ create_logical_monitor_config_from_output (MetaMonitorManager           *monitor
+@@ -663,9 +664,10 @@ create_logical_monitor_config_from_output (MetaMonitorManager           *monitor
  }
  
  MetaMonitorsConfig *
@@ -45,7 +45,7 @@ index 585ee7034..1ad342a44 100644
    GList *logical_monitor_configs;
    MetaMonitor *primary_monitor;
    MetaLogicalMonitorLayoutMode layout_mode;
-@@ -589,6 +591,9 @@ meta_monitor_config_manager_create_current (MetaMonitorConfigManager *config_man
+@@ -673,6 +675,9 @@ meta_monitor_config_manager_create_current (MetaMonitorConfigManager *config_man
    GList *monitors;
    GList *l;
  
@@ -55,7 +55,7 @@ index 585ee7034..1ad342a44 100644
    if (meta_monitor_config_store_get_config_count (config_manager->config_store) > 0)
      return NULL;
  
-@@ -630,10 +635,14 @@ meta_monitor_config_manager_create_current (MetaMonitorConfigManager *config_man
+@@ -714,10 +719,14 @@ meta_monitor_config_manager_create_current (MetaMonitorConfigManager *config_man
                                                 logical_monitor_config);
      }
  
@@ -74,7 +74,7 @@ index 585ee7034..1ad342a44 100644
  }
  
  MetaMonitorsConfig *
-@@ -1162,6 +1171,7 @@ meta_monitor_config_manager_dispose (GObject *object)
+@@ -1256,6 +1265,7 @@ meta_monitor_config_manager_dispose (GObject *object)
      META_MONITOR_CONFIG_MANAGER (object);
  
    g_clear_object (&config_manager->current_config);
@@ -83,23 +83,23 @@ index 585ee7034..1ad342a44 100644
  
    G_OBJECT_CLASS (meta_monitor_config_manager_parent_class)->dispose (object);
 diff --git a/src/backends/meta-monitor-config-manager.h b/src/backends/meta-monitor-config-manager.h
-index c36df38e6..29ef8f8ce 100644
+index 364a2b36b..409611bb0 100644
 --- a/src/backends/meta-monitor-config-manager.h
 +++ b/src/backends/meta-monitor-config-manager.h
-@@ -87,7 +87,7 @@ gboolean meta_monitor_config_manager_assign (MetaMonitorManager *manager,
- 
+@@ -95,7 +95,7 @@ META_EXPORT_TEST
  MetaMonitorsConfig * meta_monitor_config_manager_get_stored (MetaMonitorConfigManager *config_manager);
  
+ META_EXPORT_TEST
 -MetaMonitorsConfig * meta_monitor_config_manager_create_current (MetaMonitorConfigManager *config_manager);
 +MetaMonitorsConfig * meta_monitor_config_manager_create_initial (MetaMonitorConfigManager *config_manager);
+ META_EXPORT_TEST
  MetaMonitorsConfig * meta_monitor_config_manager_create_linear (MetaMonitorConfigManager *config_manager);
  
- MetaMonitorsConfig * meta_monitor_config_manager_create_fallback (MetaMonitorConfigManager *config_manager);
 diff --git a/src/backends/meta-monitor-manager.c b/src/backends/meta-monitor-manager.c
-index 4503eb841..f7ada0136 100644
+index 05b27c6be..bb4b44188 100644
 --- a/src/backends/meta-monitor-manager.c
 +++ b/src/backends/meta-monitor-manager.c
-@@ -496,9 +496,11 @@ should_use_stored_config (MetaMonitorManager *manager)
+@@ -534,9 +534,11 @@ should_use_stored_config (MetaMonitorManager *manager)
  MetaMonitorsConfig *
  meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
  {
@@ -111,7 +111,7 @@ index 4503eb841..f7ada0136 100644
    MetaMonitorsConfigMethod method;
    MetaMonitorsConfigMethod fallback_method =
      META_MONITORS_CONFIG_METHOD_TEMPORARY;
-@@ -509,6 +511,18 @@ meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
+@@ -547,6 +549,18 @@ meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
    else
      method = META_MONITORS_CONFIG_METHOD_TEMPORARY;
  
@@ -130,7 +130,7 @@ index 4503eb841..f7ada0136 100644
    if (use_stored_config)
      {
        config = meta_monitor_config_manager_get_stored (manager->config_manager);
-@@ -576,7 +590,7 @@ meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
+@@ -614,7 +628,7 @@ meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
        g_clear_object (&config);
      }
  
@@ -140,5 +140,5 @@ index 4503eb841..f7ada0136 100644
      {
        if (!meta_monitor_manager_apply_monitors_config (manager,
 -- 
-2.20.1
+2.21.0
 

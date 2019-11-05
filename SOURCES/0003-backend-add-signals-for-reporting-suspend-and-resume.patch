@@ -1,4 +1,4 @@
-From 4ac28995769b7820d802683bf86f1dc6c821a52b Mon Sep 17 00:00:00 2001
+From c5020c3d303ab211a970d88638e7d723034688db Mon Sep 17 00:00:00 2001
 From: Ray Strode <rstrode@redhat.com>
 Date: Thu, 10 Jan 2019 10:47:19 -0500
 Subject: [PATCH 3/9] backend: add signals for reporting suspend and resume
@@ -9,142 +9,36 @@ to MetaBackend.
 It's preliminary work needed for tracking when to purge
 and recreate all textures (needed by nvidia).
 ---
- src/backends/meta-backend.c | 99 ++++++++++++++++++++++++++++++++-----
- 1 file changed, 87 insertions(+), 12 deletions(-)
+ src/backends/meta-backend.c    | 98 ++++++++++++++++++++++++++++++----
+ src/org.freedesktop.login1.xml |  1 +
+ 2 files changed, 88 insertions(+), 11 deletions(-)
 
 diff --git a/src/backends/meta-backend.c b/src/backends/meta-backend.c
-index 2f090e233..eb8790967 100644
+index 5d71977c6..f59b899b7 100644
 --- a/src/backends/meta-backend.c
 +++ b/src/backends/meta-backend.c
-@@ -1,93 +1,96 @@
- /* -*- mode: C; c-file-style: "gnu"; indent-tabs-mode: nil; -*- */
- 
- /*
-  * Copyright (C) 2014 Red Hat
-  *
-  * This program is free software; you can redistribute it and/or
-  * modify it under the terms of the GNU General Public License as
-  * published by the Free Software Foundation; either version 2 of the
-  * License, or (at your option) any later version.
-  *
-  * This program is distributed in the hope that it will be useful, but
-  * WITHOUT ANY WARRANTY; without even the implied warranty of
-  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-  * General Public License for more details.
-  *
-  * You should have received a copy of the GNU General Public License
-  * along with this program; if not, write to the Free Software
-  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA
-  * 02111-1307, USA.
-  *
-  * Written by:
-  *     Jasper St. Pierre <jstpierre@mecheye.net>
-  */
- 
- #include "config.h"
+@@ -53,6 +53,8 @@
  
  #include <stdlib.h>
  
 +#include <gio/gunixfdlist.h>
 +
- #include <clutter/clutter-mutter.h>
- #include <meta/meta-backend.h>
- #include <meta/main.h>
- #include <meta/util.h>
- #include "meta-backend-private.h"
- #include "meta-input-settings-private.h"
- #include "backends/x11/meta-backend-x11.h"
- #include "meta-cursor-tracker-private.h"
- #include "meta-stage-private.h"
- #include "meta-dbus-login1.h"
- 
- #ifdef HAVE_REMOTE_DESKTOP
- #include "backends/meta-dbus-session-watcher.h"
- #include "backends/meta-screen-cast.h"
- #include "backends/meta-remote-access-controller-private.h"
- #include "backends/meta-remote-desktop.h"
- #endif
- 
- #ifdef HAVE_NATIVE_BACKEND
- #include "backends/native/meta-backend-native.h"
- #endif
- 
+ #include "backends/meta-cursor-tracker-private.h"
  #include "backends/meta-idle-monitor-private.h"
- #include "backends/meta-logical-monitor.h"
- #include "backends/meta-monitor-manager-dummy.h"
- #include "backends/meta-settings-private.h"
- 
- #define META_IDLE_MONITOR_CORE_DEVICE 0
- 
- enum
- {
-   KEYMAP_CHANGED,
-   KEYMAP_LAYOUT_GROUP_CHANGED,
+ #include "backends/meta-input-settings-private.h"
+@@ -87,6 +89,8 @@ enum
    LAST_DEVICE_CHANGED,
--
+   LID_IS_CLOSED_CHANGED,
+ 
 +  SUSPENDING,
 +  RESUMING,
    N_SIGNALS
  };
  
- static guint signals[N_SIGNALS];
- 
- static MetaBackend *_backend;
- 
- static gboolean stage_views_disabled = FALSE;
- 
- /**
-  * meta_get_backend:
-  *
-  * Accessor for the singleton MetaBackend.
-  *
-  * Returns: (transfer none): The only #MetaBackend there is.
-  */
- MetaBackend *
- meta_get_backend (void)
- {
-   return _backend;
- }
- 
- struct _MetaBackendPrivate
- {
-   MetaMonitorManager *monitor_manager;
-   MetaOrientationManager *orientation_manager;
-   MetaCursorTracker *cursor_tracker;
-   MetaCursorRenderer *cursor_renderer;
-   MetaInputSettings *input_settings;
-   MetaRenderer *renderer;
-@@ -523,149 +526,221 @@ meta_backend_class_init (MetaBackendClass *klass)
-   object_class->finalize = meta_backend_finalize;
- 
-   klass->post_init = meta_backend_real_post_init;
-   klass->create_cursor_renderer = meta_backend_real_create_cursor_renderer;
-   klass->grab_device = meta_backend_real_grab_device;
-   klass->ungrab_device = meta_backend_real_ungrab_device;
-   klass->select_stage_events = meta_backend_real_select_stage_events;
-   klass->get_relative_motion_deltas = meta_backend_real_get_relative_motion_deltas;
- 
-   signals[KEYMAP_CHANGED] =
-     g_signal_new ("keymap-changed",
-                   G_TYPE_FROM_CLASS (object_class),
-                   G_SIGNAL_RUN_LAST,
+@@ -745,6 +749,20 @@ meta_backend_class_init (MetaBackendClass *klass)
                    0,
                    NULL, NULL, NULL,
-                   G_TYPE_NONE, 0);
-   signals[KEYMAP_LAYOUT_GROUP_CHANGED] =
-     g_signal_new ("keymap-layout-group-changed",
-                   G_TYPE_FROM_CLASS (object_class),
-                   G_SIGNAL_RUN_LAST,
-                   0,
-                   NULL, NULL, NULL,
-                   G_TYPE_NONE, 1, G_TYPE_UINT);
-   signals[LAST_DEVICE_CHANGED] =
-     g_signal_new ("last-device-changed",
-                   G_TYPE_FROM_CLASS (object_class),
-                   G_SIGNAL_RUN_LAST,
-                   0,
-                   NULL, NULL, NULL,
-                   G_TYPE_NONE, 1, G_TYPE_INT);
+                   G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
 +  signals[SUSPENDING] =
 +    g_signal_new ("suspending",
 +                  G_TYPE_FROM_CLASS (object_class),
@@ -162,35 +56,8 @@ index 2f090e233..eb8790967 100644
  
    mutter_stage_views = g_getenv ("MUTTER_STAGE_VIEWS");
    stage_views_disabled = g_strcmp0 (mutter_stage_views, "0") == 0;
- }
- 
- static MetaMonitorManager *
- meta_backend_create_monitor_manager (MetaBackend *backend,
-                                      GError     **error)
- {
-   if (g_getenv ("META_DUMMY_MONITORS"))
-     return g_object_new (META_TYPE_MONITOR_MANAGER_DUMMY, NULL);
- 
-   return META_BACKEND_GET_CLASS (backend)->create_monitor_manager (backend,
-                                                                    error);
- }
- 
- static MetaRenderer *
- meta_backend_create_renderer (MetaBackend *backend,
-                               GError     **error)
- {
+@@ -768,15 +786,66 @@ meta_backend_create_renderer (MetaBackend *backend,
    return META_BACKEND_GET_CLASS (backend)->create_renderer (backend, error);
- }
- 
- static void
- lid_is_closed_changed_cb (UpClient   *client,
-                           GParamSpec *pspec,
-                           gpointer    user_data)
- {
-   if (up_client_get_lid_is_closed (client))
-     return;
- 
-   meta_idle_monitor_reset_idletime (meta_idle_monitor_get_core ());
  }
  
 +static void
@@ -260,26 +127,7 @@ index 2f090e233..eb8790967 100644
    meta_idle_monitor_reset_idletime (meta_idle_monitor_get_core ());
  }
  
- static Login1Manager *
- get_logind_proxy (GCancellable *cancellable,
-                   GError      **error)
- {
-   Login1Manager *proxy;
- 
-   proxy =
-     login1_manager_proxy_new_for_bus_sync (G_BUS_TYPE_SYSTEM,
-                                            G_DBUS_PROXY_FLAGS_DO_NOT_AUTO_START,
-                                            "org.freedesktop.login1",
-                                            "/org/freedesktop/login1",
-                                            cancellable, error);
-   if (!proxy)
-     g_prefix_error (error, "Could not get logind proxy: ");
- 
-   return proxy;
- }
- 
- static void
- system_bus_gotten_cb (GObject      *object,
+@@ -803,6 +872,7 @@ system_bus_gotten_cb (GObject      *object,
                        GAsyncResult *res,
                        gpointer      user_data)
  {
@@ -287,11 +135,7 @@ index 2f090e233..eb8790967 100644
    MetaBackendPrivate *priv;
    g_autoptr (GError) error = NULL;
    GDBusConnection *bus;
- 
-   bus = g_bus_get_finish (res, NULL);
-   if (!bus)
-     return;
- 
+@@ -814,15 +884,21 @@ system_bus_gotten_cb (GObject      *object,
    priv = meta_backend_get_instance_private (user_data);
    priv->system_bus = bus;
    priv->logind_proxy = get_logind_proxy (priv->cancellable, &error);
@@ -320,33 +164,18 @@ index 2f090e233..eb8790967 100644
  }
  
  static gboolean
- meta_backend_initable_init (GInitable     *initable,
-                             GCancellable  *cancellable,
-                             GError       **error)
- {
-   MetaBackend *backend = META_BACKEND (initable);
-   MetaBackendPrivate *priv = meta_backend_get_instance_private (backend);
+diff --git a/src/org.freedesktop.login1.xml b/src/org.freedesktop.login1.xml
+index 1ecfd976f..7db8f373c 100644
+--- a/src/org.freedesktop.login1.xml
++++ b/src/org.freedesktop.login1.xml
+@@ -46,6 +46,7 @@
  
-   priv->settings = meta_settings_new (backend);
- 
-   priv->egl = g_object_new (META_TYPE_EGL, NULL);
- 
-   priv->orientation_manager = g_object_new (META_TYPE_ORIENTATION_MANAGER, NULL);
- 
-   priv->monitor_manager = meta_backend_create_monitor_manager (backend, error);
-   if (!priv->monitor_manager)
-     return FALSE;
- 
-   priv->renderer = meta_backend_create_renderer (backend, error);
-   if (!priv->renderer)
-     return FALSE;
- 
-   priv->cursor_tracker = g_object_new (META_TYPE_CURSOR_TRACKER, NULL);
- 
-   priv->dnd = g_object_new (META_TYPE_DND, NULL);
- 
-   priv->up_client = up_client_new ();
-   g_signal_connect (priv->up_client, "notify::lid-is-closed",
+   <interface name="org.freedesktop.login1.Manager">
+     <method name="Inhibit">
++      <annotation name="org.gtk.GDBus.C.UnixFD" value="true"/>
+       <arg name="what" type="s" direction="in"/>
+       <arg name="who" type="s" direction="in"/>
+       <arg name="why" type="s" direction="in"/>
 -- 
-2.18.1
+2.21.0
 

@@ -1,4 +1,4 @@
-From 5bdc464aa6b15af1cf310427c360351db83388da Mon Sep 17 00:00:00 2001
+From 849902beff553de41dd3940b17672ef98f687be5 Mon Sep 17 00:00:00 2001
 From: Rui Matos <tiagomatos@gmail.com>
 Date: Mon, 4 Jun 2018 16:35:04 -0400
 Subject: [PATCH] monitor-manager-xrandr: Force an update when resuming from
@@ -9,10 +9,10 @@ doesn't generate RRScreenChangeNotify events when e.g. resuming a
 laptop on a dock, meaning that we'd miss newly attached outputs.
 ---
  src/backends/meta-gpu.c                       |  7 ++
- src/backends/meta-gpu.h                       |  2 +
+ src/backends/meta-gpu.h                       |  4 +
  src/backends/x11/meta-gpu-xrandr.c            | 26 ++++-
  .../x11/meta-monitor-manager-xrandr.c         | 96 +++++++++++++++++--
- 4 files changed, 121 insertions(+), 10 deletions(-)
+ 4 files changed, 123 insertions(+), 10 deletions(-)
 
 diff --git a/src/backends/meta-gpu.c b/src/backends/meta-gpu.c
 index 3577391e5..946f72387 100644
@@ -33,26 +33,24 @@ index 3577391e5..946f72387 100644
  meta_gpu_read_current (MetaGpu  *gpu,
                         GError  **error)
 diff --git a/src/backends/meta-gpu.h b/src/backends/meta-gpu.h
-index 4badcbd26..3cec8e5b0 100644
+index 701acdc97..a2fd061f7 100644
 --- a/src/backends/meta-gpu.h
 +++ b/src/backends/meta-gpu.h
-@@ -35,12 +35,14 @@ struct _MetaGpuClass
+@@ -36,8 +36,12 @@ struct _MetaGpuClass
  
    gboolean (* read_current) (MetaGpu  *gpu,
                               GError  **error);
 +  void     (* poll_hardware) (MetaGpu *gpu);
  };
  
- int meta_gpu_get_kms_fd (MetaGpu *gpu);
- 
- const char * meta_gpu_get_kms_file_path (MetaGpu *gpu);
- 
++META_EXPORT_TEST
 +void meta_gpu_poll_hardware (MetaGpu *gpu);
++
+ META_EXPORT_TEST
  gboolean meta_gpu_read_current (MetaGpu  *gpu,
                                  GError  **error);
- 
 diff --git a/src/backends/x11/meta-gpu-xrandr.c b/src/backends/x11/meta-gpu-xrandr.c
-index 14b46d530..add80c0d2 100644
+index 3e8a7318d..90b33d486 100644
 --- a/src/backends/x11/meta-gpu-xrandr.c
 +++ b/src/backends/x11/meta-gpu-xrandr.c
 @@ -44,6 +44,8 @@ struct _MetaGpuXrandr
@@ -79,7 +77,7 @@ index 14b46d530..add80c0d2 100644
  static gboolean
  meta_gpu_xrandr_read_current (MetaGpu  *gpu,
                                GError  **error)
-@@ -148,8 +158,18 @@ meta_gpu_xrandr_read_current (MetaGpu  *gpu,
+@@ -116,8 +126,18 @@ meta_gpu_xrandr_read_current (MetaGpu  *gpu,
    monitor_manager->screen_width = WidthOfScreen (screen);
    monitor_manager->screen_height = HeightOfScreen (screen);
  
@@ -100,7 +98,7 @@ index 14b46d530..add80c0d2 100644
    if (!resources)
      {
        g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-@@ -282,6 +302,7 @@ meta_gpu_xrandr_finalize (GObject *object)
+@@ -250,6 +270,7 @@ meta_gpu_xrandr_finalize (GObject *object)
  static void
  meta_gpu_xrandr_init (MetaGpuXrandr *gpu_xrandr)
  {
@@ -108,17 +106,17 @@ index 14b46d530..add80c0d2 100644
  }
  
  static void
-@@ -293,4 +314,5 @@ meta_gpu_xrandr_class_init (MetaGpuXrandrClass *klass)
+@@ -261,4 +282,5 @@ meta_gpu_xrandr_class_init (MetaGpuXrandrClass *klass)
    object_class->finalize = meta_gpu_xrandr_finalize;
  
    gpu_class->read_current = meta_gpu_xrandr_read_current;
 +  gpu_class->poll_hardware = meta_gpu_xrandr_poll_hardware;
  }
 diff --git a/src/backends/x11/meta-monitor-manager-xrandr.c b/src/backends/x11/meta-monitor-manager-xrandr.c
-index c6eb4b6aa..26dccb247 100644
+index 448e51fae..d60f00325 100644
 --- a/src/backends/x11/meta-monitor-manager-xrandr.c
 +++ b/src/backends/x11/meta-monitor-manager-xrandr.c
-@@ -60,6 +60,10 @@ struct _MetaMonitorManagerXrandr
+@@ -71,6 +71,10 @@ struct _MetaMonitorManagerXrandr
    Display *xdisplay;
    int rr_event_base;
    int rr_error_base;
@@ -129,16 +127,16 @@ index c6eb4b6aa..26dccb247 100644
    gboolean has_randr15;
  
    /*
-@@ -95,6 +99,8 @@ typedef struct _MetaMonitorXrandrData
+@@ -102,6 +106,8 @@ typedef struct _MetaMonitorXrandrData
+ 
  GQuark quark_meta_monitor_xrandr_data;
- #endif /* HAVE_RANDR15 */
  
 +static void meta_monitor_manager_xrandr_update (MetaMonitorManagerXrandr *manager_xrandr);
 +
  Display *
  meta_monitor_manager_xrandr_get_xdisplay (MetaMonitorManagerXrandr *manager_xrandr)
  {
-@@ -966,6 +972,62 @@ meta_monitor_manager_xrandr_get_default_layout_mode (MetaMonitorManager *manager
+@@ -1016,6 +1022,62 @@ meta_monitor_manager_xrandr_get_default_layout_mode (MetaMonitorManager *manager
    return META_LOGICAL_MONITOR_LAYOUT_MODE_PHYSICAL;
  }
  
@@ -201,7 +199,7 @@ index c6eb4b6aa..26dccb247 100644
  static void
  meta_monitor_manager_xrandr_constructed (GObject *object)
  {
-@@ -1024,12 +1086,23 @@ meta_monitor_manager_xrandr_finalize (GObject *object)
+@@ -1072,12 +1134,23 @@ meta_monitor_manager_xrandr_finalize (GObject *object)
    g_hash_table_destroy (manager_xrandr->tiled_monitor_atoms);
    g_free (manager_xrandr->supported_scales);
  
@@ -225,7 +223,7 @@ index c6eb4b6aa..26dccb247 100644
  }
  
  static void
-@@ -1076,9 +1149,8 @@ is_xvnc (MetaMonitorManager *manager)
+@@ -1123,9 +1196,8 @@ is_xvnc (MetaMonitorManager *manager)
    return FALSE;
  }
  
@@ -237,7 +235,7 @@ index c6eb4b6aa..26dccb247 100644
  {
    MetaMonitorManager *manager = META_MONITOR_MANAGER (manager_xrandr);
    MetaGpuXrandr *gpu_xrandr;
-@@ -1087,11 +1159,6 @@ meta_monitor_manager_xrandr_handle_xevent (MetaMonitorManagerXrandr *manager_xra
+@@ -1134,11 +1206,6 @@ meta_monitor_manager_xrandr_handle_xevent (MetaMonitorManagerXrandr *manager_xra
    gboolean is_our_configuration;
    unsigned int timestamp;
  
@@ -249,7 +247,7 @@ index c6eb4b6aa..26dccb247 100644
    meta_monitor_manager_read_current_state (manager);
  
    gpu_xrandr = META_GPU_XRANDR (manager_xrandr->gpu);
-@@ -1126,6 +1193,19 @@ meta_monitor_manager_xrandr_handle_xevent (MetaMonitorManagerXrandr *manager_xra
+@@ -1173,6 +1240,19 @@ meta_monitor_manager_xrandr_handle_xevent (MetaMonitorManagerXrandr *manager_xra
  
        meta_monitor_manager_xrandr_rebuild_derived (manager, config);
      }
@@ -270,5 +268,5 @@ index c6eb4b6aa..26dccb247 100644
    return TRUE;
  }
 -- 
-2.20.1
+2.21.0
 

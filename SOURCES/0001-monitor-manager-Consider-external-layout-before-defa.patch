@@ -1,4 +1,4 @@
-From 68b47a018d26186f06ac08b8e271f325d247275a Mon Sep 17 00:00:00 2001
+From 4904f1a1e5b881dfd5a051c15acecb3232dc8207 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Florian=20M=C3=BCllner?= <fmuellner@gnome.org>
 Date: Thu, 28 Jan 2016 15:26:33 +0100
 Subject: [PATCH] monitor-manager: Consider external layout before default
@@ -12,15 +12,15 @@ the existing layout if it passes some sanity checks before falling
 back to the default linear config.
 ---
  src/backends/meta-monitor-config-manager.c | 77 ++++++++++++++++++++++
- src/backends/meta-monitor-config-manager.h |  1 +
+ src/backends/meta-monitor-config-manager.h |  2 +
  src/backends/meta-monitor-manager.c        | 19 ++++++
- 3 files changed, 97 insertions(+)
+ 3 files changed, 98 insertions(+)
 
 diff --git a/src/backends/meta-monitor-config-manager.c b/src/backends/meta-monitor-config-manager.c
-index 197892bf2..585ee7034 100644
+index 9a54ce50f..d64ca1f79 100644
 --- a/src/backends/meta-monitor-config-manager.c
 +++ b/src/backends/meta-monitor-config-manager.c
-@@ -559,6 +559,83 @@ create_preferred_logical_monitor_config (MetaMonitorManager          *monitor_ma
+@@ -643,6 +643,83 @@ create_preferred_logical_monitor_config (MetaMonitorManager          *monitor_ma
    return logical_monitor_config;
  }
  
@@ -105,22 +105,23 @@ index 197892bf2..585ee7034 100644
  meta_monitor_config_manager_create_linear (MetaMonitorConfigManager *config_manager)
  {
 diff --git a/src/backends/meta-monitor-config-manager.h b/src/backends/meta-monitor-config-manager.h
-index 269d8e1b7..c36df38e6 100644
+index 3875e04e9..364a2b36b 100644
 --- a/src/backends/meta-monitor-config-manager.h
 +++ b/src/backends/meta-monitor-config-manager.h
-@@ -87,6 +87,7 @@ gboolean meta_monitor_config_manager_assign (MetaMonitorManager *manager,
- 
+@@ -94,6 +94,8 @@ gboolean meta_monitor_config_manager_assign (MetaMonitorManager *manager,
+ META_EXPORT_TEST
  MetaMonitorsConfig * meta_monitor_config_manager_get_stored (MetaMonitorConfigManager *config_manager);
  
++META_EXPORT_TEST
 +MetaMonitorsConfig * meta_monitor_config_manager_create_current (MetaMonitorConfigManager *config_manager);
+ META_EXPORT_TEST
  MetaMonitorsConfig * meta_monitor_config_manager_create_linear (MetaMonitorConfigManager *config_manager);
  
- MetaMonitorsConfig * meta_monitor_config_manager_create_fallback (MetaMonitorConfigManager *config_manager);
 diff --git a/src/backends/meta-monitor-manager.c b/src/backends/meta-monitor-manager.c
-index 5bd34ad47..4503eb841 100644
+index 2d898c757..05b27c6be 100644
 --- a/src/backends/meta-monitor-manager.c
 +++ b/src/backends/meta-monitor-manager.c
-@@ -576,6 +576,25 @@ meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
+@@ -614,6 +614,25 @@ meta_monitor_manager_ensure_configured (MetaMonitorManager *manager)
        g_clear_object (&config);
      }
  
@@ -147,5 +148,5 @@ index 5bd34ad47..4503eb841 100644
    if (config)
      {
 -- 
-2.20.1
+2.21.0
 

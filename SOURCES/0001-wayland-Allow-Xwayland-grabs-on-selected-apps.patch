@@ -1,4 +1,4 @@
-From d951730695ec30987f8bf1cb95910720ecca8de7 Mon Sep 17 00:00:00 2001
+From 9dfe362f41b8811450cb563c39899fafe8ec2b63 Mon Sep 17 00:00:00 2001
 From: Olivier Fourdan <ofourdan@redhat.com>
 Date: Fri, 26 Oct 2018 08:49:39 +0200
 Subject: [PATCH] wayland: Allow Xwayland grabs on selected apps
@@ -31,5 +31,5 @@ index 48241296e..7a6ab9288 100644
        <description>
          List the resource names or resource class of X11 windows either
 -- 
-2.19.1
+2.21.0
 

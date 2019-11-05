@@ -1,4 +1,4 @@
-From dd49a4985c8e0bbe51d5784fd89363d496eae350 Mon Sep 17 00:00:00 2001
+From 368fdebe8f4f4e0c0e41f5be9961a748f328cb57 Mon Sep 17 00:00:00 2001
 From: Carlos Garnacho <carlosg@gnome.org>
 Date: Tue, 13 Feb 2018 11:44:40 +0100
 Subject: [PATCH] clutter: Extend touchpad device property check for Synaptics
@@ -10,10 +10,10 @@ to get the device type may fall short.
  1 file changed, 19 insertions(+), 3 deletions(-)
 
 diff --git a/clutter/clutter/x11/clutter-device-manager-xi2.c b/clutter/clutter/x11/clutter-device-manager-xi2.c
-index 62f558380..6794a2e0c 100644
+index 87da4b050..297d3acfe 100644
 --- a/clutter/clutter/x11/clutter-device-manager-xi2.c
 +++ b/clutter/clutter/x11/clutter-device-manager-xi2.c
-@@ -267,8 +267,9 @@ is_touch_device (XIAnyClassInfo         **classes,
+@@ -282,8 +282,9 @@ is_touch_device (XIAnyClassInfo         **classes,
  }
  
  static gboolean
@@ -25,7 +25,7 @@ index 62f558380..6794a2e0c 100644
  {
    gulong nitems, bytes_after;
    guint32 *data = NULL;
-@@ -276,7 +277,7 @@ is_touchpad_device (ClutterBackendX11 *backend_x11,
+@@ -291,7 +292,7 @@ is_touchpad_device (ClutterBackendX11 *backend_x11,
    Atom type;
    Atom prop;
  
@@ -34,7 +34,7 @@ index 62f558380..6794a2e0c 100644
    if (prop == None)
      return FALSE;
  
-@@ -297,6 +298,21 @@ is_touchpad_device (ClutterBackendX11 *backend_x11,
+@@ -312,6 +313,21 @@ is_touchpad_device (ClutterBackendX11 *backend_x11,
    return TRUE;
  }
  
@@ -57,5 +57,5 @@ index 62f558380..6794a2e0c 100644
  get_device_ids (ClutterBackendX11  *backend_x11,
                  XIDeviceInfo       *info,
 -- 
-2.20.1
+2.21.0
 

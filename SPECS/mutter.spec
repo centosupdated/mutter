@@ -4,160 +4,29 @@
 %global json_glib_version 0.12.0
 %global libinput_version 1.4
 %global pipewire_version 0.2.2
+%global mutter_api_version 4
 
 Name:          mutter
-Version:       3.28.3
-Release:       19%{?dist}
+Version:       3.32.2
+Release:       10%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
 #VCS:          git:git://git.gnome.org/mutter
 URL:           http://www.gnome.org
-Source0:       http://download.gnome.org/sources/%{name}/3.28/%{name}-%{version}.tar.xz
+Source0:       http://download.gnome.org/sources/%{name}/3.32/%{name}-%{version}.tar.xz
 
-Patch0:        startup-notification.patch
-
-# Upload HW cursor on demand, avoiding stuttering on hybrid GPU laptops
-Patch1:        hw-cursor-on-demand-gnome-3-28.patch
-
-# Check hw support for calculated view transform
-Patch2:        0001-renderer-native-Check-calculated-transform-when-crea.patch
-
-# PipeWire 0.2.2+ support
-Patch3:        mutter-search-for-libpipewire-0_2.patch
-Patch4:        mutter-pipewire-0_2-API.patch
-
-# Backport remote desktop related fixes and features
-# From master/gnome-3-29
-Patch5:        0001-virtual-input-evdev-Translate-from-button-codes-inte.patch
-Patch6:        0001-Make-screen-cast-and-remote-desktop-non-experimental.patch
-Patch7:        0001-Add-remote-access-controller-API.patch
+# Work-around for OpenJDK's compliance test
+Patch0:        0001-window-actor-Special-case-shaped-Java-windows.patch
 
 # Allow Xwayland grabs by default, on a selected set of X11 apps
 # https://bugzilla.redhat.com/1500399
-Patch8: 0001-wayland-Allow-Xwayland-grabs-on-selected-apps.patch
+Patch1: 0001-wayland-Allow-Xwayland-grabs-on-selected-apps.patch
 
-# From gnome-3-28
-#
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/189
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/192
-# Downstream bug: https://bugzilla.redhat.com/1635123
-Patch10: 0001-window-wayland-Always-update-monitor-for-non-user-op.patch
-Patch11: 0001-window-Pass-flag-to-meta_window_update_monitor-inste.patch
-Patch12: 0002-window-Force-update-monitor-on-hot-plugs.patch
-Patch13: 0001-window-wayland-Don-t-recursive-indefinitely-when-upd.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/194
-# Downstream bug: https://bugzilla.redhat.com/1635106
-Patch14: 0001-wayland-Nullify-monitor-resources-when-updating-outp.patch
-Patch15: 0001-wayland-No-xdg-output-events-without-a-logical-monit.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/255
-# Downstream bug: https://bugzilla.redhat.com/1635106
-Patch16: 0001-wayland-Clean-up-xwayland-grabs-even-if-surface-is-g.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/70
-# Downstream bug: https://bugzilla.redhat.com/1635155
-Patch17: 0001-native-gpu-Handle-drmModeSetCrtc-failing-gracefully.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/15
-# Downstream bug: https://bugzilla.redhat.com/1635159
-Patch18: 0001-window-Don-t-refuse-to-move-focus-to-the-grab-window.patch
-Patch19: 0002-window-Explicitly-exclude-unmanaging-window-from-foc.patch
-Patch20: 0003-tests-Add-closed-transient-test.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/130
-# Downstream bug: https://bugzilla.redhat.com/1635164
-Patch21: 0001-monitor-Use-current-monitor-mode-to-check-whether-ac.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/223
-# Downstream bug: https://bugzilla.redhat.com/1635167
-Patch22: 0001-gpu-kms-Don-t-crash-if-drmModeGetResources-returns-N.patch
-Patch23: 0001-gpu-kms-Handle-drmModeGetResources-failing.patch
-Patch24: 0002-monitor-manager-kms-Check-if-GPUs-can-have-outputs.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/127
-# Downstream bug: https://bugzilla.redhat.com/1635170
-Patch25: 0001-renderer-native-Fallback-to-non-planar-API-if-gbm_bo.patch
-
-# Upstream issue: https://bugzilla.gnome.org/show_bug.cgi?id=784206
-# Downstream bug: https://bugzilla.redhat.com/1635235
-Patch26: 0001-wayland-keyboard-Create-a-separate-keymap-shm-file-p.patch
-
-# Upstream issue: https://bugzilla.gnome.org/show_bug.cgi?id=788834
-# Downstream bug: https://bugzilla.redhat.com/1635237
-Patch27: 0001-window-Return-1-if-meta_window_get_monitor-is-called.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/254
-# Downstream bug: https://bugzilla.redhat.com/1635241
-Patch28: 0001-backends-x11-Only-free-cursor-if-it-was-created-succ.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/134
-# Downstream bug: https://bugzilla.redhat.com/1635248
-Patch29: 0001-idle-monitor-Don-t-try-to-auto-start-SessionManager.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/240
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/174
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/221
-# Downstream bug: https://bugzilla.redhat.com/1635718
-Patch30: 0001-window-unmanage-dialog-when-clearing-transient_for.patch
-Patch31: 0001-wayland-xdg-shell-Queue-frame-callbacks-on-new-actor.patch
-Patch32: 0002-wayland-surface-Add-API-to-cache-frame-callbacks.patch
-Patch33: 0003-wayland-xdg-shell-Cache-pending-frame-callbacks-on-p.patch
-Patch34: 0004-wayland-xdg-shell-Cache-frame-callbacks-if-toplevel-.patch
-Patch35: 0005-wayland-xdg-shell-Handle-requests-after-toplevel-was.patch
-Patch36: 0006-wayland-legacy-xdg-shell-Cache-frame-callbacks-if-to.patch
-Patch37: 0007-wayland-legacy-xdg-shell-Handle-requests-after-tople.patch
-Patch38: 0008-wayland-gtk-shell-Handle-requests-after-toplevel-was.patch
-
-# Fix garbled window titles (rhbz#1639194)
-Patch39: 0001-x11-window-props-Do-not-convert-WM_NAME.patch
-Patch40: 0002-xprops-Make-sure-text_property_to_utf8-returns-UTF8.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/2
-# Upstream issue: https://bugzilla.gnome.org/show_bug.cgi?id=782575
-Patch41: 0001-renderer-native-Choose-first-EGL-config-for-non-GBM-.patch
-Patch42: 0001-wayland-buffer-Create-EGLStream-texture-at-buffer_re.patch
-Patch43: 0001-wayland-Always-realize-buffers-at-surface-commit-tim.patch
-Patch44: 0001-wayland-Realize-dmabuf-buffers-before-trying-to-atta.patch
-Patch45: 0001-wayland-Create-EGLStream-backed-buffers-through-wl_e.patch
-
-# Upstream issue: https://bugzilla.gnome.org/show_bug.cgi?id=790316
-Patch46: 0001-renderer-native-Also-wrap-flip-closures-for-EGLStrea.patch
-
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/106
-# Downstream bug: https://bugzilla.redhat.com/show_bug.cgi?id=1591250
-Patch51: 0001-renderer-native-Use-shadow-fb-on-software-GL-if-pref.patch
-
-# RecordWindow
-Patch61: 0001-clutter-evdev-Use-clutter_event_set_device.patch
-Patch62: 0002-clutter-Keep-a-device-reference-with-events.patch
-Patch63: 0003-remote-desktop-Do-not-leak-the-virtual-touchscreen.patch
-Patch64: 0004-screen-cast-src-Add-VideoCrop-support.patch
-Patch65: 0005-screen-cast-Add-screen-cast-window-interface.patch
-Patch66: 0006-window-actor-Implement-MetaScreenCastWindow-interfac.patch
-Patch67: 0007-screen-cast-session-Add-screen-cast-window-mode.patch
-Patch68: 0008-screen-cast-session-Add-support-for-RecordWindow.patch
-Patch69: 0009-window-Add-window-id.patch
-Patch70: 0010-screen-cast-session-Add-window-id-support.patch
-Patch71: 0011-window-Expose-the-client-type-in-the-API.patch
-Patch72: 0012-window-Fix-introspection-warnings.patch
-
-# Get texture pixels via offscreen for EGLStreams (rhbz#1656926)
-Patch80: shaped-texture-get-image-via-offscreen.patch
-
-# Avoid EGLStream backend deadlock (rhbz#1656905)
-Patch81: eglstream-mailbox-mode.patch
-
-# Screen cast cursor side channel (rhbz#1658971)
-Patch82: screen-cast-cursor-side-channel.patch
-
-# Regression due to a change in meta_shaped_texture_get_image() not
-# updating the callers' clipping rectangle anymore.
-Patch83: 0001-window-actor-Use-actual-image-size-for-capture.patch
-
-# Fix for HiDPI screen recording (rhbz#1670287)
-Patch84: 0001-screen-cast-Fix-monitor-recording-on-HiDPI.patch
+Patch2: fix-text-selection-drawing.patch
+Patch3: covscan-fixes.patch
+Patch4: 0001-enum-types-Use-basename-in-header-comment.patch
+Patch5: 0001-workspace-manager-Expose-layout-properties.patch
 
 # Fix corruption on suspend and resume with nvidia (rhbz#1663440)
 Patch10001: 0001-cogl-add-new-UNSTABLE_TEXTURES-feature.patch
@@ -170,10 +39,6 @@ Patch10007: 0007-backends-native-update-cursor-on-resume.patch
 Patch10008: 0008-background-purge-all-background-textures-on-suspend.patch
 Patch10009: 0009-MetaShapedTexture-save-and-restore-textures-on-suspe.patch
 
-# Restore "Always update monitor for non user op" previously dropped
-# Upstream issue: https://gitlab.gnome.org/GNOME/mutter/issues/189
-Patch10010: 0001-window-Really-force-update-monitor-on-hot-plugs.patch
-
 # RHEL 7 downstream patches
 Patch100: deal-more-gracefully-with-oversized-windows.patch
 # Work-around for Xvnc resizing (rhbz#1265511)
@@ -182,21 +47,25 @@ Patch102: 0001-monitor-manager-xrandr-Force-an-update-when-resuming.patch
 Patch103: 0001-monitor-manager-Consider-external-layout-before-defa.patch
 Patch104: 0001-events-Don-t-move-sloppy-focus-while-buttons-are-pre.patch
 Patch105: 0001-backends-x11-Support-synaptics-configuration.patch
-Patch106: 0001-window-actor-Special-case-shaped-Java-windows.patch
 Patch107: 0001-clutter-Extend-touchpad-device-property-check-for-Sy.patch
-Patch108: 0001-clutter-x11-Implement-keycode-lookup-from-keysyms-on.patch
 # http://bugzilla.gnome.org/show_bug.cgi?id=733277
 Patch109: 0001-Add-support-for-quad-buffer-stereo.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1618632
 # https://bugzilla.redhat.com/show_bug.cgi?id=1497303
 Patch110: 0001-monitor-manager-only-reuse-initial-config-if-monitor.patch
-Patch111: 0001-clutter-Do-not-latch-modifiers-on-modifier-keys.patch
 Patch112: add-support-for-plain-old-x-device-configuration.patch
 Patch113: 0001-main-be-more-aggressive-in-assuming-X11-backend.patch
 Patch114: 0001-clutter-Only-reset-scroll-axes-on-slave-devices.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=1668979
-Patch115: 0001-wayland-Relax-requirements-for-evdev-events-to-have-.patch
-Patch116: 0001-clutter-Add-clutter_input_method_forward_key-method.patch
+
+# Inherit xorg.conf (rhbz#1690506)
+Patch115: inherit-xrandr-metamodes.patch
+
+# Fix test blocker when running on cirrus (rhbz#1735382)
+Patch116: 0001-iconcache-Avoid-xrender-picture-formats-when-creatin.patch
+
+# Don't focus or activate unmanaging windows (rhbz#1741547)
+Patch117: 0001-workspace-Focus-only-ancestors-that-are-focusable.patch
+Patch118: 0002-window-Emit-an-error-and-return-when-trying-to-activ.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -230,6 +99,7 @@ BuildRequires: pam-devel
 BuildRequires: pipewire-devel >= %{pipewire_version}
 BuildRequires: systemd-devel
 BuildRequires: upower-devel
+BuildRequires: xorg-x11-server-Xorg
 BuildRequires: xkeyboard-config-devel
 BuildRequires: zenity
 BuildRequires: desktop-file-utils
@@ -237,7 +107,8 @@ BuildRequires: desktop-file-utils
 BuildRequires: gtk-doc gnome-common gettext-devel git
 BuildRequires: libcanberra-devel
 BuildRequires: gsettings-desktop-schemas-devel >= %{gsettings_desktop_schemas_version}
-BuildRequires: automake, autoconf, libtool
+BuildRequires: gnome-settings-daemon-devel
+BuildRequires: meson
 BuildRequires: pkgconfig(gudev-1.0)
 BuildRequires: pkgconfig(libdrm)
 BuildRequires: pkgconfig(gbm)
@@ -246,8 +117,8 @@ BuildRequires: pkgconfig(wayland-eglstream)
 
 BuildRequires: json-glib-devel >= %{json_glib_version}
 BuildRequires: libgudev1-devel
-BuildRequires: libwayland-server-devel
 BuildRequires: libinput-devel >= %{libinput_version}
+BuildRequires: xorg-x11-server-Xwayland
 
 Obsoletes: mutter-wayland < 3.13.0
 Obsoletes: mutter-wayland-devel < 3.13.0
@@ -261,7 +132,7 @@ Requires: gsettings-desktop-schemas%{?_isa} >= %{gsettings_desktop_schemas_versi
 Requires: gtk3%{?_isa} >= %{gtk3_version}
 Requires: pipewire%{_isa} >= %{pipewire_version}
 Requires: startup-notification
-Requires: dbus-x11
+Requires: dbus
 Requires: zenity
 
 Requires:      json-glib%{?_isa} >= %{json_glib_version}
@@ -299,39 +170,18 @@ the functionality of the installed %{name} package.
 %autosetup -S git
 
 %build
-autoreconf -f -i
-(if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
- %configure --disable-static --enable-compile-warnings=maximum --enable-remote-desktop --enable-installed-tests --with-libwacom --enable-egl-device)
-
-SHOULD_HAVE_DEFINED="HAVE_SM HAVE_RANDR HAVE_STARTUP_NOTIFICATION"
-
-for I in $SHOULD_HAVE_DEFINED; do
-  if ! grep -q "define $I" config.h; then
-    echo "$I was not defined in config.h"
-    grep "$I" config.h
-    exit 1
-  else
-    echo "$I was defined as it should have been"
-    grep "$I" config.h
-  fi
-done
-
-make %{?_smp_mflags} V=1
+%meson -Degl_device=true -Dwayland_eglstream=true
+%meson_build
 
 %install
-%make_install
-
-#Remove libtool archives.
-rm -rf %{buildroot}/%{_libdir}/*.la
+%meson_install
 
 %find_lang %{name}
 
 # Mutter contains a .desktop file so we just need to validate it
 desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 
-%post -p /sbin/ldconfig
-
-%postun -p /sbin/ldconfig
+%ldconfig_scriptlets
 
 %files -f %{name}.lang
 %license COPYING
@@ -339,7 +189,7 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_bindir}/mutter
 %{_datadir}/applications/*.desktop
 %{_libdir}/lib*.so.*
-%{_libdir}/mutter/
+%{_libdir}/mutter-%{mutter_api_version}/
 %{_libexecdir}/mutter-restart-helper
 %{_datadir}/GConf/gsettings/mutter-schemas.convert
 %{_datadir}/glib-2.0/schemas/org.gnome.mutter.gschema.xml
@@ -353,15 +203,51 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_libdir}/pkgconfig/*
 
 %files tests
-%{_libexecdir}/installed-tests/mutter
-%{_libexecdir}/installed-tests/mutter-clutter
-%{_libexecdir}/installed-tests/mutter-cogl
-%{_datadir}/installed-tests/mutter
-%{_datadir}/installed-tests/mutter-clutter
-%{_datadir}/installed-tests/mutter-cogl
-%{_datadir}/mutter/tests
+%{_libexecdir}/installed-tests/mutter-%{mutter_api_version}
+%{_datadir}/installed-tests/mutter-%{mutter_api_version}
+%{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Fri Aug 16 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-10
+- Don't focus or activate unmanaging windows
+  Resolves: #1741547
+
+* Mon Aug 05 2019 Ray Strode <rstrode@redhat.com> - 3.32.2-9
+- Another 16bpp graphics card crash
+  Related: #1735382
+  Resolves: #1737326
+
+* Fri Aug 02 2019 Ray Strode <rstrode@redhat.com> - 3.32.2-8
+- Fix crash in window icon handling on 16bpp graphics cards
+  Resolves: #1735382
+
+* Tue Jul 23 2019 Ray Strode <rstrode@redhat.com> - 3.32.2-7
+- Fix bug leading to 100% cpu usage on suspend/resume
+  Resolves: #1724551
+
+* Mon Jul 15 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-6
+- Don't ignore current mode when deriving current config
+  Resolves: #1690506
+
+* Thu Jun 20 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-5
+- Ensure pad XDevices do not get buttons remapped
+  Resolves: #1687949
+
+* Wed Jun 12 2019 Florian Müllner <fmuellner@redhat.com> - 3.32.2-4
+- Expose workspace layout as properties
+  Related: #1704360
+
+* Thu May 30 2019 Florian Müllner <fmuellner@redhat.com> - 3.32.2-3
+- Avoid arch-specific bits in header comments
+  Related: #1698884
+* Tue May 28 2019 Florian Müllner <fmuellner@redhat.com> - 3.32.2-2
+- Fix a couple of issues pointed out by covscan
+  Resolves: #1698884
+
+* Thu May 23 2019 Florian Müllner <fmuellner@redhat.com> - 3.32.2-1
+- Update to 3.32.2
+  Resolves: #1698884
+
 * Tue Apr 02 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.28.3-19
 - Fix synaptics/evdev driver support forward port to not break tablet pads
   Resolves: #1687949

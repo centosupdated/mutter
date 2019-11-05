@@ -1,4 +1,4 @@
-From ec74bb9607f5187f8fda37dba1882efe1693e24f Mon Sep 17 00:00:00 2001
+From 6bca5f001338d4647e4e21d549c8cdea4bcad669 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Florian=20M=C3=BCllner?= <fmuellner@gnome.org>
 Date: Fri, 12 May 2017 13:40:31 +0200
 Subject: [PATCH] window-actor: Special-case shaped Java windows
@@ -12,10 +12,10 @@ by special-casing shaped Java windows.
  1 file changed, 8 insertions(+)
 
 diff --git a/src/compositor/meta-window-actor.c b/src/compositor/meta-window-actor.c
-index 381d3ea85..b67fb3ce1 100644
+index f850cb222..1c8dc8fe5 100644
 --- a/src/compositor/meta-window-actor.c
 +++ b/src/compositor/meta-window-actor.c
-@@ -865,6 +865,14 @@ meta_window_actor_has_shadow (MetaWindowActor *self)
+@@ -798,6 +798,14 @@ meta_window_actor_has_shadow (MetaWindowActor *self)
    if (priv->window->has_custom_frame_extents)
      return FALSE;
  
@@ -31,5 +31,5 @@ index 381d3ea85..b67fb3ce1 100644
     * Generate shadows for all other windows.
     */
 -- 
-2.20.1
+2.21.0
 

@@ -1,4 +1,4 @@
-From 210dfadcf0a2ae99bf4e2846118e4b22887551b8 Mon Sep 17 00:00:00 2001
+From 3f7ba6739773f43a3ad2a5d26cb8c3365f77cc00 Mon Sep 17 00:00:00 2001
 From: Rui Matos <tiagomatos@gmail.com>
 Date: Mon, 9 Oct 2017 18:39:52 +0200
 Subject: [PATCH 1/3] backends/x11: Add a synaptics check for two finger scroll
@@ -13,10 +13,10 @@ isn't.
  1 file changed, 11 insertions(+)
 
 diff --git a/src/backends/x11/meta-input-settings-x11.c b/src/backends/x11/meta-input-settings-x11.c
-index 1d84dfccf..5a82edbe6 100644
+index 051a1c605..887bc8b42 100644
 --- a/src/backends/x11/meta-input-settings-x11.c
 +++ b/src/backends/x11/meta-input-settings-x11.c
-@@ -625,6 +625,17 @@ meta_input_settings_x11_has_two_finger_scroll (MetaInputSettings  *settings,
+@@ -630,6 +630,17 @@ meta_input_settings_x11_has_two_finger_scroll (MetaInputSettings  *settings,
    guchar *available = NULL;
    gboolean has_two_finger = TRUE;
  
@@ -35,10 +35,10 @@ index 1d84dfccf..5a82edbe6 100644
                              XA_INTEGER, 8, SCROLL_METHOD_NUM_FIELDS);
    if (!available || !available[SCROLL_METHOD_FIELD_2FG])
 -- 
-2.20.1
+2.21.0
 
 
-From e2b5d9c65699ace1f00273bb9860a0fe66f662ee Mon Sep 17 00:00:00 2001
+From 717561b28f35e05d40fb941baba781436a0abf68 Mon Sep 17 00:00:00 2001
 From: Rui Matos <tiagomatos@gmail.com>
 Date: Mon, 9 Oct 2017 18:55:56 +0200
 Subject: [PATCH 2/3] backends/x11: Add disable while typing support for
@@ -51,7 +51,7 @@ syndaemon when the synaptics driver is being used.
  1 file changed, 112 insertions(+)
 
 diff --git a/src/backends/x11/meta-input-settings-x11.c b/src/backends/x11/meta-input-settings-x11.c
-index 5a82edbe6..33abd0c72 100644
+index 887bc8b42..12a592c75 100644
 --- a/src/backends/x11/meta-input-settings-x11.c
 +++ b/src/backends/x11/meta-input-settings-x11.c
 @@ -35,6 +35,9 @@
@@ -62,9 +62,9 @@ index 5a82edbe6..33abd0c72 100644
 +#include <sys/prctl.h>
 +#endif
  
- #include <meta/errors.h>
  #include "backends/meta-logical-monitor.h"
-@@ -44,6 +47,8 @@ typedef struct _MetaInputSettingsX11Private
+ #include "backends/x11/meta-backend-x11.h"
+@@ -46,6 +49,8 @@ typedef struct _MetaInputSettingsX11Private
  #ifdef HAVE_LIBGUDEV
    GUdevClient *udev_client;
  #endif
@@ -73,7 +73,7 @@ index 5a82edbe6..33abd0c72 100644
  } MetaInputSettingsX11Private;
  
  G_DEFINE_TYPE_WITH_PRIVATE (MetaInputSettingsX11, meta_input_settings_x11,
-@@ -332,6 +337,107 @@ change_synaptics_speed (ClutterInputDevice *device,
+@@ -337,6 +342,107 @@ change_synaptics_speed (ClutterInputDevice *device,
    XCloseDevice (xdisplay, xdevice);
  }
  
@@ -142,12 +142,12 @@ index 5a82edbe6..33abd0c72 100644
 +
 +      args = g_ptr_array_new ();
 +
-+      g_ptr_array_add (args, "syndaemon");
-+      g_ptr_array_add (args, "-i");
-+      g_ptr_array_add (args, "1.0");
-+      g_ptr_array_add (args, "-t");
-+      g_ptr_array_add (args, "-K");
-+      g_ptr_array_add (args, "-R");
++      g_ptr_array_add (args, (gpointer)"syndaemon");
++      g_ptr_array_add (args, (gpointer)"-i");
++      g_ptr_array_add (args, (gpointer)"1.0");
++      g_ptr_array_add (args, (gpointer)"-t");
++      g_ptr_array_add (args, (gpointer)"-K");
++      g_ptr_array_add (args, (gpointer)"-R");
 +      g_ptr_array_add (args, NULL);
 +
 +      /* we must use G_SPAWN_DO_NOT_REAP_CHILD to avoid
@@ -181,7 +181,7 @@ index 5a82edbe6..33abd0c72 100644
  static void
  meta_input_settings_x11_set_send_events (MetaInputSettings        *settings,
                                           ClutterInputDevice       *device,
-@@ -456,6 +562,12 @@ meta_input_settings_x11_set_disable_while_typing (MetaInputSettings  *settings,
+@@ -461,6 +567,12 @@ meta_input_settings_x11_set_disable_while_typing (MetaInputSettings  *settings,
  {
    guchar value = (enabled) ? 1 : 0;
  
@@ -195,10 +195,10 @@ index 5a82edbe6..33abd0c72 100644
                     XA_INTEGER, 8, &value, 1);
  }
 -- 
-2.20.1
+2.21.0
 
 
-From 8c1d608c499a2038b0715f9cbf37e1bba87ef6e1 Mon Sep 17 00:00:00 2001
+From 0afa6d0940ca4f5ffafd24effd2c414963a44277 Mon Sep 17 00:00:00 2001
 From: Rui Matos <tiagomatos@gmail.com>
 Date: Tue, 10 Oct 2017 19:07:27 +0200
 Subject: [PATCH 3/3] backends/x11: Support plain old X device configuration
@@ -210,10 +210,10 @@ bits specific for xorg-x11-drv-evdev devices.
  1 file changed, 74 insertions(+), 23 deletions(-)
 
 diff --git a/src/backends/x11/meta-input-settings-x11.c b/src/backends/x11/meta-input-settings-x11.c
-index 33abd0c72..906f504f8 100644
+index 12a592c75..80e5ed10e 100644
 --- a/src/backends/x11/meta-input-settings-x11.c
 +++ b/src/backends/x11/meta-input-settings-x11.c
-@@ -179,35 +179,35 @@ is_device_synaptics (ClutterInputDevice *device)
+@@ -182,36 +182,36 @@ is_device_synaptics (ClutterInputDevice *device)
    return TRUE;
  }
  
@@ -239,6 +239,7 @@ index 33abd0c72..906f504f8 100644
 +                             gboolean            left_handed)
  {
    MetaDisplay *display = meta_get_display ();
+   MetaX11Display *x11_display = display ? display->x11_display : NULL;
    MetaBackend *backend = meta_get_backend ();
    Display *xdisplay = meta_backend_x11_get_xdisplay (META_BACKEND_X11 (backend));
    XDevice *xdevice;
@@ -263,12 +264,12 @@ index 33abd0c72..906f504f8 100644
 -                   XA_INTEGER, 8, tap_action, 7);
 -  meta_XFree (tap_action);
 -
-   if (display)
-     meta_error_trap_push (display);
+   if (x11_display)
+     meta_x11_error_trap_push (x11_display);
    buttons = g_new (guchar, buttons_capacity);
-@@ -231,17 +231,39 @@ change_synaptics_tap_left_handed (ClutterInputDevice *device,
+@@ -235,17 +235,39 @@ change_synaptics_tap_left_handed (ClutterInputDevice *device,
  
-   if (display && meta_error_trap_pop_with_return (display))
+   if (x11_display && meta_x11_error_trap_pop_with_return (x11_display))
      {
 -      g_warning ("Could not set synaptics touchpad left-handed for %s",
 +      g_warning ("Could not set left-handed for %s",
@@ -309,8 +310,8 @@ index 33abd0c72..906f504f8 100644
 +                       gdouble             speed)
  {
    MetaDisplay *display = meta_get_display ();
-   MetaBackend *backend = meta_get_backend ();
-@@ -337,6 +359,23 @@ change_synaptics_speed (ClutterInputDevice *device,
+   MetaX11Display *x11_display = display ? display->x11_display : NULL;
+@@ -342,6 +364,23 @@ change_synaptics_speed (ClutterInputDevice *device,
    XCloseDevice (xdisplay, xdevice);
  }
  
@@ -334,7 +335,7 @@ index 33abd0c72..906f504f8 100644
  /* Ensure that syndaemon dies together with us, to avoid running several of
   * them */
  static void
-@@ -505,9 +544,10 @@ meta_input_settings_x11_set_speed (MetaInputSettings  *settings,
+@@ -510,9 +549,10 @@ meta_input_settings_x11_set_speed (MetaInputSettings  *settings,
    Display *xdisplay = meta_backend_x11_get_xdisplay (META_BACKEND_X11 (backend));
    gfloat value = speed;
  
@@ -347,11 +348,11 @@ index 33abd0c72..906f504f8 100644
        return;
      }
  
-@@ -549,6 +589,11 @@ meta_input_settings_x11_set_left_handed (MetaInputSettings  *settings,
+@@ -554,6 +594,11 @@ meta_input_settings_x11_set_left_handed (MetaInputSettings  *settings,
            g_object_unref (settings);
            return;
          }
-+      else if (!is_device_libinput (device))
++      else if (!is_device_libinput (device) && device_type != CLUTTER_PAD_DEVICE)
 +        {
 +          change_x_device_left_handed (device, enabled);
 +          return;
@@ -359,7 +360,7 @@ index 33abd0c72..906f504f8 100644
  
        change_property (device, "libinput Left Handed Enabled",
                         XA_INTEGER, 8, &value, 1);
-@@ -762,6 +807,12 @@ meta_input_settings_x11_set_scroll_button (MetaInputSettings  *settings,
+@@ -767,6 +812,12 @@ meta_input_settings_x11_set_scroll_button (MetaInputSettings  *settings,
                                             ClutterInputDevice *device,
                                             guint               button)
  {
@@ -373,5 +374,5 @@ index 33abd0c72..906f504f8 100644
                     XA_INTEGER, 32, &button, 1);
  }
 -- 
-2.20.1
+2.21.0
 
