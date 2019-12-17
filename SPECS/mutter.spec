@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       10%{?dist}
+Release:       11%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -66,6 +66,21 @@ Patch116: 0001-iconcache-Avoid-xrender-picture-formats-when-creatin.patch
 # Don't focus or activate unmanaging windows (rhbz#1741547)
 Patch117: 0001-workspace-Focus-only-ancestors-that-are-focusable.patch
 Patch118: 0002-window-Emit-an-error-and-return-when-trying-to-activ.patch
+
+# Improve shadow-fb performance on llvmpipe
+# https://bugzilla.redhat.com/1757144
+Patch201: 0001-cogl-Remove-unused-OFFSCREEN_BLIT-feature-flag.patch
+Patch202: 0002-cogl-Fix-doc-for-_cogl_blit_framebuffer.patch
+Patch203: 0003-cogl-Replace-ANGLE-with-GLES3-and-NV-framebuffer_bli.patch
+Patch204: 0004-cogl-Relax-formats-on-glBlitFramebuffer.patch
+Patch205: 0005-cogl-Allow-glBlitFramebuffer-between-onscreen-offscr.patch
+Patch206: 0006-cogl-Rename-feature-OFFSCREEN_BLIT-to-BLIT_FRAMEBUFF.patch
+Patch207: 0007-cogl-Expose-cogl_blit_framebuffer.patch
+Patch208: 0008-clutter-stage-view-Use-cogl_blit_framebuffer-for-sha.patch
+Patch209: 0009-clutter-stage-view-Ignore-clipping-rectangle-for-off.patch
+Patch210: 0010-cogl-Flush-journal-before-blitting.patch
+Patch211: 0011-clutter-stage-view-Separate-offscreen-and-shadowfb.patch
+Patch212: 0012-renderer-native-Separate-offscreen-and-shadowfb.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -208,6 +223,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed Nov 13 2019 Olivier Fourdan <ofourdan@redhat.com> - 3.32.2-11
+- Backports shadow FB improvements on llvmpipe
+  Resolves: #1757144
+
 * Fri Aug 16 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-10
 - Don't focus or activate unmanaging windows
   Resolves: #1741547
