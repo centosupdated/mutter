@@ -352,7 +352,7 @@ index 12a592c75..80e5ed10e 100644
            g_object_unref (settings);
            return;
          }
-+      else if (!is_device_libinput (device))
++      else if (!is_device_libinput (device) && device_type != CLUTTER_PAD_DEVICE)
 +        {
 +          change_x_device_left_handed (device, enabled);
 +          return;

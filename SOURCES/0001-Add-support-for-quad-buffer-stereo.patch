@@ -1,4 +1,4 @@
-From 2b45c3e37da7a590227e965d8a18e89337b791ba Mon Sep 17 00:00:00 2001
+From d0ad5ea18bb02112837bcdf7270d58d8ad235a4d Mon Sep 17 00:00:00 2001
 From: "Owen W. Taylor" <otaylor@fishsoup.net>
 Date: Thu, 8 May 2014 18:44:15 -0400
 Subject: [PATCH] Add support for quad-buffer stereo
@@ -21,7 +21,7 @@ texture_from_pixmap.
  src/compositor/compositor-private.h          |   9 ++
  src/compositor/compositor.c                  | 125 +++++++++++++++
  src/compositor/meta-shaped-texture-private.h |   5 +-
- src/compositor/meta-shaped-texture.c         |  86 ++++++++++-
+ src/compositor/meta-shaped-texture.c         |  84 +++++++++-
  src/compositor/meta-surface-actor-wayland.c  |   2 +-
  src/compositor/meta-surface-actor-x11.c      |  54 ++++++-
  src/compositor/meta-surface-actor-x11.h      |   5 +
@@ -32,7 +32,7 @@ texture_from_pixmap.
  src/core/stereo.h                            |  28 ++++
  src/meson.build                              |   2 +
  src/wayland/meta-wayland-surface.c           |   2 +-
- 14 files changed, 483 insertions(+), 20 deletions(-)
+ 14 files changed, 481 insertions(+), 20 deletions(-)
  create mode 100644 src/core/stereo.c
  create mode 100644 src/core/stereo.h
 
@@ -265,7 +265,7 @@ index a86a2bff0..d0efdd4dc 100644
                                              gboolean           is_y_inverted);
  void meta_shaped_texture_set_snippet (MetaShapedTexture *stex,
 diff --git a/src/compositor/meta-shaped-texture.c b/src/compositor/meta-shaped-texture.c
-index ea8daa03d..9665ce2b6 100644
+index ea8daa03d..9a00ccd6d 100644
 --- a/src/compositor/meta-shaped-texture.c
 +++ b/src/compositor/meta-shaped-texture.c
 @@ -102,8 +102,10 @@ struct _MetaShapedTexture
@@ -279,17 +279,15 @@ index ea8daa03d..9665ce2b6 100644
    CoglTexture *mask_texture;
    CoglSnippet *snippet;
  
-@@ -193,6 +195,9 @@ meta_shaped_texture_init (MetaShapedTexture *stex)
+@@ -192,6 +194,7 @@ meta_shaped_texture_init (MetaShapedTexture *stex)
+     clutter_backend_get_cogl_context (clutter_backend);
  
    stex->paint_tower = meta_texture_tower_new ();
- 
-+  stex->paint_tower = meta_texture_tower_new ();
 +  stex->paint_tower_right = NULL; /* demand create */
-+
+ 
    stex->texture = NULL;
    stex->mask_texture = NULL;
-   stex->create_mipmaps = TRUE;
-@@ -335,6 +340,9 @@ meta_shaped_texture_dispose (GObject *object)
+@@ -335,6 +338,9 @@ meta_shaped_texture_dispose (GObject *object)
      meta_texture_tower_free (stex->paint_tower);
    stex->paint_tower = NULL;
  
@@ -299,7 +297,7 @@ index ea8daa03d..9665ce2b6 100644
    g_clear_pointer (&stex->texture, cogl_object_unref);
    g_clear_pointer (&stex->opaque_region, cairo_region_destroy);
  
-@@ -611,8 +619,9 @@ paint_clipped_rectangle (MetaShapedTexture     *stex,
+@@ -611,8 +617,9 @@ paint_clipped_rectangle (MetaShapedTexture     *stex,
  }
  
  static void
@@ -311,7 +309,7 @@ index ea8daa03d..9665ce2b6 100644
  {
    int width, height;
  
-@@ -620,10 +629,13 @@ set_cogl_texture (MetaShapedTexture *stex,
+@@ -620,10 +627,13 @@ set_cogl_texture (MetaShapedTexture *stex,
  
    if (stex->texture)
      cogl_object_unref (stex->texture);
@@ -325,7 +323,7 @@ index ea8daa03d..9665ce2b6 100644
  
    if (cogl_tex != NULL)
      {
-@@ -637,6 +649,9 @@ set_cogl_texture (MetaShapedTexture *stex,
+@@ -637,6 +647,9 @@ set_cogl_texture (MetaShapedTexture *stex,
        height = 0;
      }
  
@@ -335,7 +333,7 @@ index ea8daa03d..9665ce2b6 100644
    if (stex->tex_width != width ||
        stex->tex_height != height)
      {
-@@ -650,8 +665,23 @@ set_cogl_texture (MetaShapedTexture *stex,
+@@ -650,8 +663,23 @@ set_cogl_texture (MetaShapedTexture *stex,
     * previous buffer. We only queue a redraw in response to surface
     * damage. */
  
@@ -360,7 +358,7 @@ index ea8daa03d..9665ce2b6 100644
  }
  
  static gboolean
-@@ -927,7 +957,9 @@ meta_shaped_texture_paint (ClutterActor *actor)
+@@ -927,7 +955,9 @@ meta_shaped_texture_paint (ClutterActor *actor)
  {
    MetaShapedTexture *stex = META_SHAPED_TEXTURE (actor);
    CoglTexture *paint_tex;
@@ -370,7 +368,7 @@ index ea8daa03d..9665ce2b6 100644
  
    if (!stex->texture)
      return;
-@@ -989,7 +1021,32 @@ meta_shaped_texture_paint (ClutterActor *actor)
+@@ -989,7 +1019,32 @@ meta_shaped_texture_paint (ClutterActor *actor)
      return;
  
    fb = cogl_get_draw_framebuffer ();
@@ -404,7 +402,7 @@ index ea8daa03d..9665ce2b6 100644
  }
  
  static void
-@@ -1063,6 +1120,12 @@ meta_shaped_texture_set_create_mipmaps (MetaShapedTexture *stex,
+@@ -1063,6 +1118,12 @@ meta_shaped_texture_set_create_mipmaps (MetaShapedTexture *stex,
        stex->create_mipmaps = create_mipmaps;
        base_texture = create_mipmaps ? stex->texture : NULL;
        meta_texture_tower_set_base_texture (stex->paint_tower, base_texture);
@@ -417,7 +415,7 @@ index ea8daa03d..9665ce2b6 100644
      }
  }
  
-@@ -1256,6 +1319,12 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
+@@ -1256,6 +1317,12 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
                                    clip.y,
                                    clip.width,
                                    clip.height);
@@ -430,7 +428,7 @@ index ea8daa03d..9665ce2b6 100644
  
    stex->prev_invalidation = stex->last_invalidation;
    stex->last_invalidation = g_get_monotonic_time ();
-@@ -1302,17 +1371,18 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
+@@ -1302,17 +1369,18 @@ meta_shaped_texture_update_area (MetaShapedTexture *stex,
  }
  
  /**
@@ -905,5 +903,5 @@ index da0acfcbb..ddad1a45c 100644
                meta_shaped_texture_set_is_y_inverted (stex, is_y_inverted);
                g_clear_pointer (&snippet, cogl_object_unref);
 -- 
-2.21.0
+2.23.0
 

@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       4%{?dist}
+Release:       26%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -56,6 +56,60 @@ Patch110: 0001-monitor-manager-only-reuse-initial-config-if-monitor.patch
 Patch112: add-support-for-plain-old-x-device-configuration.patch
 Patch113: 0001-main-be-more-aggressive-in-assuming-X11-backend.patch
 Patch114: 0001-clutter-Only-reset-scroll-axes-on-slave-devices.patch
+
+# Inherit xorg.conf (rhbz#1690506)
+Patch115: inherit-xrandr-metamodes.patch
+
+# Fix test blocker when running on cirrus (rhbz#1735382)
+Patch116: 0001-iconcache-Avoid-xrender-picture-formats-when-creatin.patch
+
+# Don't focus or activate unmanaging windows (rhbz#1741547)
+Patch117: 0001-workspace-Focus-only-ancestors-that-are-focusable.patch
+Patch118: 0002-window-Emit-an-error-and-return-when-trying-to-activ.patch
+
+# Don't freeze on rapid input (rhbz#1759525)
+Patch119: 0001-events-Sync-pending-pointer-events-without-a-window.patch
+
+# Don't freeze if input happens after many days of inactivity (rhbz#1766649)
+Patch120: input-after-long-idle-fix.patch
+
+# Fix invalid read in idle monitor (rhbz#1766695)
+Patch121: idle-monitor-reset-fix.patch
+
+# Improve shadow-fb performance on llvmpipe
+# https://bugzilla.redhat.com/1737553
+Patch201: 0001-cogl-Remove-unused-OFFSCREEN_BLIT-feature-flag.patch
+Patch202: 0002-cogl-Fix-doc-for-_cogl_blit_framebuffer.patch
+Patch203: 0003-cogl-Replace-ANGLE-with-GLES3-and-NV-framebuffer_bli.patch
+Patch204: 0004-cogl-Relax-formats-on-glBlitFramebuffer.patch
+Patch205: 0005-cogl-Allow-glBlitFramebuffer-between-onscreen-offscr.patch
+Patch206: 0006-cogl-Rename-feature-OFFSCREEN_BLIT-to-BLIT_FRAMEBUFF.patch
+Patch207: 0007-cogl-Expose-cogl_blit_framebuffer.patch
+Patch208: 0008-clutter-stage-view-Use-cogl_blit_framebuffer-for-sha.patch
+Patch209: 0009-clutter-stage-view-Ignore-clipping-rectangle-for-off.patch
+Patch210: 0010-cogl-Flush-journal-before-blitting.patch
+Patch211: 0011-clutter-stage-view-Separate-offscreen-and-shadowfb.patch
+Patch212: 0012-renderer-native-Separate-offscreen-and-shadowfb.patch
+
+# Handle lack of RANDR (#1776530)
+Patch250: 0001-monitor-manager-xrandr-Move-dpms-state-and-screen-si.patch
+Patch251: 0002-monitor-manager-xrandr-Create-dummy-screen-sized-mon.patch
+
+# Fix build due to egl.pc provider change
+Patch260: 0001-EGL-Include-EGL-eglmesaext.h.patch
+
+# Fix popups with styli
+Patch261: 0001-wayland-Check-stylus-serials-on-meta_wayland_seat_ca.patch
+
+# Fix led-less pad mode switch buttons
+Patch262: 0001-x11-Check-wacom-button-flags-to-determine-whether-bu.patch
+
+# Wacom fixes
+Patch263: 0001-backends-Consider-pen-eraser-devices-when-looking-fo.patch
+Patch264: 0001-backends-Always-enable-tap-to-click-drag-on-opaque-W.patch
+Patch265: 0001-backends-x11-Observe-multiple-pad-mode-switch-button.patch
+Patch266: 0001-backends-Check-both-input-settings-and-mapper-for-ta.patch
+Patch267: 0001-core-Let-pad-mode-switch-events-always-go-through-Me.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -198,6 +252,95 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Dec 16 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-26
+- Let pad OSD update on mode switching
+  Resolves: #1716774
+
+* Fri Dec 13 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-25
+- Fix Wacom OSDs so they appear on the right monitor
+  Resolves: #1777556
+
+* Fri Dec 13 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-24
+- Handle multiple mode switch buttons in Cintiq 27QHD
+  Resolves: #1687979
+
+* Fri Dec 13 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-23
+- Enable tapping features by default on standalone Wacom tablets
+  Resolves: #1716754
+
+* Fri Dec 13 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-22
+- Fix detection of Wacom tablet features on X11
+  Resolves: #1759619
+
+* Wed Dec 04 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-21
+- Fix mode switch pad buttons without LEDs
+  Resolves: #1666070
+
+* Mon Dec 01 2019 Tomas Pelka <tpelka@redhat.com> - 3.32.2-20
+- Need rebuild in correct build target
+  Resolves: #1730891
+
+* Fri Nov 29 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-19
+- Fix pop ups with stylus input
+  Resolves: #1730891
+
+* Wed Nov 27 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-18
+- Revert memory leak fix
+  Resolves: #1777911
+
+* Wed Nov 27 2019 Florian Müllner <fmuellner@redhat.com> - 3.32.2-17
+- Fix some memory leaks
+  Resolves: #1719819
+
+* Wed Nov 27 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-16
+- Fix build due to egl.pc provider change
+  Related: #1776530
+
+* Wed Nov 27 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-15
+- Handle lack of RANDR
+  Resolves: #1776530
+
+* Mon Nov  4 2019 Olivier Fourdan <ofourdan@redhat.com> - 3.32.2-14
+- Backports shadow FB improvements on llvmpipe
+  Resolves: #1737553
+
+* Wed Oct 30 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-13
+- Fix invalid read in idle monitor
+  Resolves: #1766695
+
+* Wed Oct 30 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-12
+- Don't freeze if input happens after many days of inactivity
+  Resolves: #1766649
+
+* Fri Oct 25 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-11
+- Don't freeze on rapid input
+  Resolves: #1759525
+
+* Fri Aug 16 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-10
+- Don't focus or activate unmanaging windows
+  Resolves: #1741547
+
+* Mon Aug 05 2019 Ray Strode <rstrode@redhat.com> - 3.32.2-9
+- Another 16bpp graphics card crash
+  Related: #1735382
+  Resolves: #1737326
+
+* Fri Aug 02 2019 Ray Strode <rstrode@redhat.com> - 3.32.2-8
+- Fix crash in window icon handling on 16bpp graphics cards
+  Resolves: #1735382
+
+* Tue Jul 23 2019 Ray Strode <rstrode@redhat.com> - 3.32.2-7
+- Fix bug leading to 100% cpu usage on suspend/resume
+  Resolves: #1724551
+
+* Mon Jul 15 2019 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-6
+- Don't ignore current mode when deriving current config
+  Resolves: #1690506
+
+* Thu Jun 20 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-5
+- Ensure pad XDevices do not get buttons remapped
+  Resolves: #1687949
+
 * Wed Jun 12 2019 Florian Müllner <fmuellner@redhat.com> - 3.32.2-4
 - Expose workspace layout as properties
   Related: #1704360
