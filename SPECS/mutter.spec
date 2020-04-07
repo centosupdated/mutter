@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       11%{?dist}
+Release:       12%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -81,6 +81,10 @@ Patch209: 0009-clutter-stage-view-Ignore-clipping-rectangle-for-off.patch
 Patch210: 0010-cogl-Flush-journal-before-blitting.patch
 Patch211: 0011-clutter-stage-view-Separate-offscreen-and-shadowfb.patch
 Patch212: 0012-renderer-native-Separate-offscreen-and-shadowfb.patch
+
+# Handle lack of RANDR (rhbz#1792393)
+Patch220: 0001-monitor-manager-xrandr-Move-dpms-state-and-screen-si.patch
+Patch221: 0002-monitor-manager-xrandr-Create-dummy-screen-sized-mon.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -223,6 +227,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Tue Feb 04 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-12
+- Handle lack of RANDR
+  Resolves: #1792393
+
 * Wed Nov 13 2019 Olivier Fourdan <ofourdan@redhat.com> - 3.32.2-11
 - Backports shadow FB improvements on llvmpipe
   Resolves: #1757144
