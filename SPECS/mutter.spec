@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       34%{?dist}
+Release:       36%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -27,17 +27,6 @@ Patch2: fix-text-selection-drawing.patch
 Patch3: covscan-fixes.patch
 Patch4: 0001-enum-types-Use-basename-in-header-comment.patch
 Patch5: 0001-workspace-manager-Expose-layout-properties.patch
-
-# Fix corruption on suspend and resume with nvidia (rhbz#1663440)
-Patch10001: 0001-cogl-add-new-UNSTABLE_TEXTURES-feature.patch
-Patch10002: 0002-backend-switch-to-using-generated-logind-proxy.patch
-Patch10003: 0003-backend-add-signals-for-reporting-suspend-and-resume.patch
-Patch10004: 0004-wayland-force-X-clients-to-redraw-on-resume.patch
-Patch10005: 0005-backends-native-emit-gl-video-memory-purged-when-bec.patch
-Patch10006: 0006-backends-native-update-glyph-cache-on-resume.patch
-Patch10007: 0007-backends-native-update-cursor-on-resume.patch
-Patch10008: 0008-background-purge-all-background-textures-on-suspend.patch
-Patch10009: 0009-MetaShapedTexture-save-and-restore-textures-on-suspe.patch
 
 # RHEL 7 downstream patches
 Patch100: deal-more-gracefully-with-oversized-windows.patch
@@ -121,6 +110,11 @@ Patch281: 0001-crtc-xrandr-Respect-configured-RANDR-panning.patch
 
 # gnome-shell core dump after connection to docking station (#1809079)
 Patch282: handle-hotplug-better.patch
+
+# Improve performance under load (#1820760)
+Patch290: 0001-clutter-avoid-redundant-_clutter_paint_node_init_typ.patch
+Patch291: 0002-clutter-avoid-g_signal_emit_by_name-from-ClutterActo.patch
+Patch292: 0003-clutter-fix-hole-in-ClutterPaintNode.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -263,6 +257,14 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed Apr 08 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-36
+- Improve performance under IO load
+  Resolves: #1820760
+
+* Mon Mar 23 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-35
+- Drop EGLStream robustness patches
+  Resolves: #1815430
+
 * Thu Mar 05 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-34
 - gnome-shell core dump after connection to docking station
   Resolves: #1809079
