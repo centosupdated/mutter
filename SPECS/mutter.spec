@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       20%{?dist}
+Release:       15%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -49,9 +49,6 @@ Patch32: 0001-clutter-Do-not-latch-modifiers-on-modifier-keys.patch
 # Prevent titlebar from going off-screen (rhbz#1664407)
 Patch33: 0001-constraints-Fix-titlebars-going-off-the-bottom.patch
 
-# Classic classic mode support
-Patch34: 0001-screen-Expose-workspace-layout-properties.patch
-
 # el7 patches
 Patch100: 0001-Revert-build-Require-libgudev-232.patch
 Patch101: 0001-rhel7-Fix-build-for-el7.patch
@@ -81,35 +78,21 @@ Patch262: 0002-monitor-manager-xrandr-Create-dummy-screen-sized-mon.patch
 Patch270: 0001-idle-monitor-Use-G_SOURCE_CONTINUE-instead-of-TRUE.patch
 Patch271: 0002-idle-monitor-Postpone-dispatching-of-idle-timeout-if.patch
 
-# Fix crash in meta_monitor_mode_get_resolution() (#1638727)
-Patch272: 0001-monitor-Use-current-monitor-mode-to-check-whether-ac.patch
-Patch273: 0002-window-Return-1-if-meta_window_get_monitor-is-called.patch
+# Don't loose pointer button grabs (#1756263)
+Patch272: 0001-events-Sync-pending-pointer-events-without-a-window.patch
 
-# Fix crash on device removal (#1578186)
-Patch274: 0001-clutter-input-device-xi2-Check-for-null-group_modes-.patch
+# Fix crash in meta_monitor_mode_get_resolution() (#1760738)
+Patch273: 0001-monitor-Use-current-monitor-mode-to-check-whether-ac.patch
+Patch274: 0002-window-Return-1-if-meta_window_get_monitor-is-called.patch
 
-# Backport two performance improvement patches (#1737515)
-Patch275: 0001-compositor-Don-t-emit-size-changed-when-only-positio.patch
-Patch276: 0002-clutter-Avoid-relayouts-when-raising-lowering-childr.patch
-
-# Backport window title encoding bug fixes (#1630686)
-Patch277: 0001-x11-window-props-Do-not-convert-WM_NAME.patch
-Patch278: 0002-xprops-Make-sure-text_property_to_utf8-returns-UTF8.patch
-
-# Don't loose pointer button grabs (#1657887)
-Patch279: 0001-events-Sync-pending-pointer-events-without-a-window.patch
-
-# Don't freeze if input happens after many days of inactivity (#1728761)
-Patch280: input-after-long-idle-fix.patch
-
-# More performance backports (#1766501)
-Patch281: more-performance-backports.patch
-
-#  Fix invalid read in idle monitor (#1752378)
-Patch282: idle-monitor-reset-fix.patch
+# Don't freeze if input happens after many days of inactivity (#1778212)
+Patch275: input-after-long-idle-fix.patch
 
 # Prevent orphaned animation actors getting stuck on screen (#1753799)
 Patch 283: 0001-window-free-close-dialog-before-unmanaging-window-fr.patch
+
+# Add PING_TIMEOUT_DELAY to mutter MetaPreferences (#1809162)
+Patch284: 0001-display-Make-check-alive-timeout-configureable.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -266,45 +249,25 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
-* Tue Dec 03 2019 Florian Müllner <fmuellner@redhat.com> - 3.28.3-20
+* Wed Mar 05 2020 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-15
+- Add PING_TIMEOUT_DELAY to mutter MetaPreferences
+  Resolves: #1809162
+
+* Thu Dec 12 2019 Florian Müllner <fmuellner@redhat.com> - 3.28.3-14
 - Free close dialog before unmanaging parent
-  Related: #1753799
+  Related: #1780030
 
-* Tue Oct 29 2019 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-19
-- Fix invalid read in idle monitor
-  Resolves: #1752378
-
-* Tue Oct 29 2019  Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-18
-- More performance backports
-  Resolves: #1766501
-
-* Tue Oct 29 2019  Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-17
+* Tue Dec 03 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-13
 - Don't freeze if input happens after many days of inactivity
-  Resolves: #1728761
+  Resolves: #1778212
 
-* Wed Oct 02 2019 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-16
-- Don't loose pointer button grabs
-  Resolves: #1657887
-
-* Sun Aug 25 2019 Florian MÜllner <fmuellner@redhat.com> - 3.28.3-15
-- Expose workspace layout as properties
-  Related: #1720286
-
-* Thu Aug 15 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-14
-- Backport window title encoding bug fixes
-  Resolves: #1630686
-
-* Mon Aug 12 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-13
-- Backport two performance improvement patches.
-  Resolves #1737515
-
-* Wed Aug 07 2019 Carlos garnacho <cgarnach@redhat.com> - 3.28.3-12
-- Fix crash on input device removal
-  Resolves: #1578186
-
-* Mon Aug 05 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-11
+* Fri Oct 11 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-12
 - Fix crash in meta_monitor_mode_get_resolution()
-  Resolves #1638727
+  Resolves #1760738
+
+* Wed Oct 02 2019 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-11
+- Don't loose pointer button grabs
+  Resolves: #1756263
 
 * Wed Apr 17 2019 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-10
 - Fix idle monitor race condition
