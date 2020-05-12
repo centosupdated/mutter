@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       21%{?dist}
+Release:       22%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -109,10 +109,11 @@ Patch281: more-performance-backports.patch
 Patch282: idle-monitor-reset-fix.patch
 
 # Prevent orphaned animation actors getting stuck on screen (#1753799)
-Patch 283: 0001-window-free-close-dialog-before-unmanaging-window-fr.patch
+Patch283: 0001-window-free-close-dialog-before-unmanaging-window-fr.patch
+Patch284: 0001-core-Hide-close-dialog-before-destroying.patch
 
 # Add PING_TIMEOUT_DELAY to mutter MetaPreferences #1809164
-Patch284: 0001-display-Make-check-alive-timeout-configureable.patch
+Patch285: 0001-display-Make-check-alive-timeout-configureable.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -269,6 +270,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Fri Mar 06 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-22
+- Include one more close-dialog backport
+  Related: #1753799
+
 * Thu Mar 05 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-21
 - Add PING_TIMEOUT_DELAY to mutter MetaPreferences
   Resolves: #1809164
