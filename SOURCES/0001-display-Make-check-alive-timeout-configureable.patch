@@ -1,4 +1,4 @@
-From b8715ae0514ea08f4a52b5b5ec0fb9220591c4f2 Mon Sep 17 00:00:00 2001
+From 8bdcce5328a451c03e240f40a213e5afb11676ea Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jonas=20=C3=85dahl?= <jadahl@gmail.com>
 Date: Fri, 21 Feb 2020 21:03:16 +0100
 Subject: [PATCH] display: Make check-alive timeout configureable

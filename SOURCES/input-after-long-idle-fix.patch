@@ -1,4 +1,4 @@
-From a86f1085d1f5056fb4b19f1d7f72a1905122cc24 Mon Sep 17 00:00:00 2001
+From 388ed4984586f96250934a025b1c78915c4cd856 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jonas=20=C3=85dahl?= <jadahl@gmail.com>
 Date: Thu, 24 Oct 2019 21:19:36 +0200
 Subject: [PATCH 1/2] display: Move finishing of touch sequence to the backend
@@ -211,7 +211,7 @@ index e3b702f56..1313aad6d 100644
 2.23.0
 
 
-From 651a45057bce8d1dd8d493d1f6a0486e04d6571b Mon Sep 17 00:00:00 2001
+From 75cf52ac533675ecf5d3542e9fba2937a56bfefd Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jonas=20=C3=85dahl?= <jadahl@gmail.com>
 Date: Fri, 25 Oct 2019 10:06:55 +0200
 Subject: [PATCH 2/2] x11: Limit touch replay pointer events to when replaying
@@ -246,11 +246,11 @@ as in those situations, we'll always have a relatively up to date
 
 https://gitlab.gnome.org/GNOME/mutter/merge_requests/886
 ---
- src/backends/x11/meta-backend-x11.c | 67 +++++++++++++++++++++++------
- 1 file changed, 54 insertions(+), 13 deletions(-)
+ src/backends/x11/meta-backend-x11.c | 71 +++++++++++++++++++++++------
+ 1 file changed, 58 insertions(+), 13 deletions(-)
 
 diff --git a/src/backends/x11/meta-backend-x11.c b/src/backends/x11/meta-backend-x11.c
-index 2835d47d6..7b8ff1b94 100644
+index 2835d47d6..3f8645e93 100644
 --- a/src/backends/x11/meta-backend-x11.c
 +++ b/src/backends/x11/meta-backend-x11.c
 @@ -60,6 +60,10 @@ struct _MetaBackendX11Private
@@ -351,28 +351,25 @@ index 2835d47d6..7b8ff1b94 100644
  }
  
  static ClutterBackend *
-@@ -591,6 +621,7 @@ meta_backend_x11_finish_touch_sequence (MetaBackend          *backend,
-   MetaBackendX11 *x11 = META_BACKEND_X11 (backend);
-   MetaBackendX11Private *priv = meta_backend_x11_get_instance_private (x11);
-   int event_mode;
-+  XClientMessageEvent ev;
- 
-   if (state == META_SEQUENCE_ACCEPTED)
-     event_mode = XIAcceptTouch;
-@@ -603,6 +634,16 @@ meta_backend_x11_finish_touch_sequence (MetaBackend          *backend,
+@@ -603,6 +633,21 @@ meta_backend_x11_finish_touch_sequence (MetaBackend          *backend,
                        META_VIRTUAL_CORE_POINTER_ID,
                        clutter_x11_event_sequence_get_touch_detail (sequence),
                        DefaultRootWindow (priv->xdisplay), event_mode);
 +
-+  ev = (XClientMessageEvent) {
-+    .type = ClientMessage,
-+    .window = meta_backend_x11_get_xwindow (x11),
-+    .message_type = priv->touch_replay_sync_atom,
-+    .format = 32,
-+    .data.l[0] = ++priv->pending_touch_replay_sync_serial,
-+  };
-+  XSendEvent (priv->xdisplay, meta_backend_x11_get_xwindow (x11),
-+              False, 0, (XEvent *) &ev);
++  if (state == META_SEQUENCE_REJECTED)
++    {
++      XClientMessageEvent ev;
++
++      ev = (XClientMessageEvent) {
++          .type = ClientMessage,
++            .window = meta_backend_x11_get_xwindow (x11),
++            .message_type = priv->touch_replay_sync_atom,
++            .format = 32,
++            .data.l[0] = ++priv->pending_touch_replay_sync_serial,
++      };
++      XSendEvent (priv->xdisplay, meta_backend_x11_get_xwindow (x11),
++                  False, 0, (XEvent *) &ev);
++    }
  }
  
  static void
