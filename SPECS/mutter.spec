@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       16%{?dist}
+Release:       23%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -98,6 +98,27 @@ Patch278: 0002-xprops-Make-sure-text_property_to_utf8-returns-UTF8.patch
 
 # Don't loose pointer button grabs (#1657887)
 Patch279: 0001-events-Sync-pending-pointer-events-without-a-window.patch
+
+# Don't freeze if input happens after many days of inactivity (#1728761)
+Patch280: input-after-long-idle-fix.patch
+
+# More performance backports (#1766501)
+Patch281: more-performance-backports.patch
+
+#  Fix invalid read in idle monitor (#1752378)
+Patch282: idle-monitor-reset-fix.patch
+
+# Prevent orphaned animation actors getting stuck on screen (#1753799)
+Patch283: 0001-window-free-close-dialog-before-unmanaging-window-fr.patch
+Patch284: 0001-core-Hide-close-dialog-before-destroying.patch
+
+# Add PING_TIMEOUT_DELAY to mutter MetaPreferences #1809164
+Patch285: 0001-display-Make-check-alive-timeout-configureable.patch
+
+# Improve performance under load (#1824869)
+Patch290: 0001-clutter-avoid-redundant-_clutter_paint_node_init_typ.patch
+Patch291: 0002-clutter-avoid-g_signal_emit_by_name-from-ClutterActo.patch
+Patch292: 0003-clutter-fix-hole-in-ClutterPaintNode.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -254,6 +275,34 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Fri Apr 17 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-23
+- Improve performance under IO load
+  Resolves: #1824869
+
+* Fri Mar 06 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-22
+- Include one more close-dialog backport
+  Related: #1753799
+
+* Thu Mar 05 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-21
+- Add PING_TIMEOUT_DELAY to mutter MetaPreferences
+  Resolves: #1809164
+
+* Tue Dec 03 2019 Florian Müllner <fmuellner@redhat.com> - 3.28.3-20
+- Free close dialog before unmanaging parent
+  Related: #1753799
+
+* Tue Oct 29 2019 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-19
+- Fix invalid read in idle monitor
+  Resolves: #1752378
+
+* Tue Oct 29 2019  Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-18
+- More performance backports
+  Resolves: #1766501
+
+* Tue Oct 29 2019  Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-17
+- Don't freeze if input happens after many days of inactivity
+  Resolves: #1728761
+
 * Wed Oct 02 2019 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-16
 - Don't loose pointer button grabs
   Resolves: #1657887
