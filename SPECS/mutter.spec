@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       36%{?dist}
+Release:       37%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -115,6 +115,9 @@ Patch282: handle-hotplug-better.patch
 Patch290: 0001-clutter-avoid-redundant-_clutter_paint_node_init_typ.patch
 Patch291: 0002-clutter-avoid-g_signal_emit_by_name-from-ClutterActo.patch
 Patch292: 0003-clutter-fix-hole-in-ClutterPaintNode.patch
+
+# Fix corrupted background after suspend (#1828162)
+Patch300: 0001-background-Reload-when-GPU-memory-is-invalidated.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -257,6 +260,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Tue May 19 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-37
+- Fix corrupted background after suspend
+  Resolves: #1828162
+
 * Wed Apr 08 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-36
 - Improve performance under IO load
   Resolves: #1820760
