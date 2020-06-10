@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       35%{?dist}
+Release:       36%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -110,6 +110,9 @@ Patch281: 0001-crtc-xrandr-Respect-configured-RANDR-panning.patch
 
 # gnome-shell core dump after connection to docking station (#1809079)
 Patch282: handle-hotplug-better.patch
+
+# Fix corrupted background after suspend (#1829261)
+Patch283: 0001-background-Reload-when-GPU-memory-is-invalidated.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -252,6 +255,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed May 06 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-36
+- Fix corrupted background after suspend
+  Resolves: #1829261
+
 * Mon Mar 23 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-35
 - Drop EGLStream robustness patches
   Resolves: #1821198
