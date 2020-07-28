@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       45%{?dist}
+Release:       46%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -144,6 +144,9 @@ Patch404: 0001-backend-Add-getter-for-MetaScreenCast.patch
 Patch405: 0002-renderer-native-Add-API-to-get-primary-GPU.patch
 Patch406: 0003-screen-cast-Move-DMA-buffer-allocation-to-MetaScreen.patch
 Patch407: 0004-screen-cast-Disable-DMA-buffer-based-screen-casting-.patch
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1351
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1365
+Patch408: cursor-move-only-screen-cast-fixes.patch
 
 # Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages (#1847203)
 Patch500: 0001-stage-x11-Check-that-message-is-WM_PROTOCOLS-before-.patch
@@ -296,6 +299,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed Jul 15 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-46
+- Handle cursor only screen cast frames better
+  Related: #1837381
+
 * Thu Jul 02 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-45
 - Handle GPU unplug gracefully
   Resolves: #1846191
