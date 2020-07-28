@@ -3,12 +3,12 @@
 %global gsettings_desktop_schemas_version 3.21.4
 %global json_glib_version 0.12.0
 %global libinput_version 1.4
-%global pipewire_version 0.2.2
+%global pipewire_version 0.3.0
 %global mutter_api_version 4
 
 Name:          mutter
 Version:       3.32.2
-Release:       26%{?dist}
+Release:       44%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -27,17 +27,6 @@ Patch2: fix-text-selection-drawing.patch
 Patch3: covscan-fixes.patch
 Patch4: 0001-enum-types-Use-basename-in-header-comment.patch
 Patch5: 0001-workspace-manager-Expose-layout-properties.patch
-
-# Fix corruption on suspend and resume with nvidia (rhbz#1663440)
-Patch10001: 0001-cogl-add-new-UNSTABLE_TEXTURES-feature.patch
-Patch10002: 0002-backend-switch-to-using-generated-logind-proxy.patch
-Patch10003: 0003-backend-add-signals-for-reporting-suspend-and-resume.patch
-Patch10004: 0004-wayland-force-X-clients-to-redraw-on-resume.patch
-Patch10005: 0005-backends-native-emit-gl-video-memory-purged-when-bec.patch
-Patch10006: 0006-backends-native-update-glyph-cache-on-resume.patch
-Patch10007: 0007-backends-native-update-cursor-on-resume.patch
-Patch10008: 0008-background-purge-all-background-textures-on-suspend.patch
-Patch10009: 0009-MetaShapedTexture-save-and-restore-textures-on-suspe.patch
 
 # RHEL 7 downstream patches
 Patch100: deal-more-gracefully-with-oversized-windows.patch
@@ -110,6 +99,57 @@ Patch264: 0001-backends-Always-enable-tap-to-click-drag-on-opaque-W.patch
 Patch265: 0001-backends-x11-Observe-multiple-pad-mode-switch-button.patch
 Patch266: 0001-backends-Check-both-input-settings-and-mapper-for-ta.patch
 Patch267: 0001-core-Let-pad-mode-switch-events-always-go-through-Me.patch
+Patch268: 0001-Create-explicit-WacomDevices-for-tablet-touchpad-dev.patch
+Patch269: 0001-Skip-wacom-touchpads-when-updating-setting.patch
+
+# Revert stored-config behavior for VMs (#1365717)
+Patch280: 0001-Revert-MetaMonitorManager-ignore-hotplug_mode_update.patch
+
+# Respect xrandr --panning (#1690170)
+Patch281: 0001-crtc-xrandr-Respect-configured-RANDR-panning.patch
+
+# gnome-shell core dump after connection to docking station (#1809079)
+Patch282: handle-hotplug-better.patch
+
+# Improve performance under load (#1820760)
+Patch290: 0001-clutter-avoid-redundant-_clutter_paint_node_init_typ.patch
+Patch291: 0002-clutter-avoid-g_signal_emit_by_name-from-ClutterActo.patch
+Patch292: 0003-clutter-fix-hole-in-ClutterPaintNode.patch
+
+# Fix corrupted background after suspend (#1828162)
+Patch300: 0001-background-Reload-when-GPU-memory-is-invalidated.patch
+
+# Backport screen cast and remote desktop improvements (#1837381)
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/623
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/752
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/976
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1022
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1062
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/687
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1086
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1115
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1106
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1129
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1251
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1174
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1258
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1212
+Patch400: screen-cast-remote-desktop-improvements.patch
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1283
+Patch401: 0001-screen-cast-src-Destroy-hash-dmabuf-table-after-stre.patch
+Patch402: 0002-renderer-native-Don-t-leak-DMA-buffer-CoglFramebuffe.patch
+Patch403: 0001-renderer-Add-API-to-check-whether-renderer-is-hardwa.patch
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1318 (#1847062)
+Patch404: 0001-backend-Add-getter-for-MetaScreenCast.patch
+Patch405: 0002-renderer-native-Add-API-to-get-primary-GPU.patch
+Patch406: 0003-screen-cast-Move-DMA-buffer-allocation-to-MetaScreen.patch
+Patch407: 0004-screen-cast-Disable-DMA-buffer-based-screen-casting-.patch
+
+# Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages (#1847203)
+Patch500: 0001-stage-x11-Check-that-message-is-WM_PROTOCOLS-before-.patch
+
+# Don't show widow actor until explictly shown (#1719937)
+Patch501: 0001-window-actor-Don-t-show-actor-until-meta_window_acto.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -252,6 +292,78 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Thu Jun 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-44
+- Don't show widow actor until explictly shown
+  Resolves: #1719937
+
+* Thu Jun 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-43
+- Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages
+  Resolves: #1847203
+
+* Tue Jun 16 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-42
+- Don't pass DMA buffers if they can't be mmap():ed
+  Related: #1847062
+
+* Wed Jun 10 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-41
+- Backport is_rendering_hardware_acclerated() API
+  Related: #1837381
+
+* Wed Jun 03 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-40
+- Fix DMA buffer memory leak
+  Related: #1837381
+
+* Mon May 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-39
+- Fix incorrect pipewire dependency version
+  Related: #1837381
+
+* Mon May 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-38
+- Backport screen cast and remote desktop improvements
+  Resolves: #1837381
+
+* Tue May 19 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-37
+- Fix corrupted background after suspend
+  Resolves: #1828162
+
+* Wed Apr 08 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-36
+- Improve performance under IO load
+  Resolves: #1820760
+
+* Mon Mar 23 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-35
+- Drop EGLStream robustness patches
+  Resolves: #1815430
+
+* Thu Mar 05 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-34
+- gnome-shell core dump after connection to docking station
+  Resolves: #1809079
+
+* Mon Feb 24 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-33
+- Respect xrandr --panning
+  Resolves: #1690170
+
+* Mon Feb 24 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-32
+- Revert stored-config behavior for VMs
+  Resolves: #1365717
+
+* Mon Feb 24 2020 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-31
+- Fixup detection of multiple mode switch buttons
+  Resolves: #1687979
+
+* Fri Feb 21 2020 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-30
+- Avoid toggling wacom touchpads on tap-to-click/drag setting updates
+  Resolves: #1716754
+
+* Thu Feb 13 2020 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-29
+- Fixup Wacom pad OSD so it appears on the right monitor
+  Resolves: #1777556
+
+* Thu Feb 13 2020 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-28
+- Fixup automatic enabling of wacom touchpad tapping
+  Resolves: #1716754
+
+* Thu Feb 13 2020 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-27
+- Fixup handling of multiple mode switch buttons in pads
+  Resolves: #1687979
+
 * Mon Dec 16 2019 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-26
 - Let pad OSD update on mode switching
   Resolves: #1716774
@@ -276,7 +388,7 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 - Fix mode switch pad buttons without LEDs
   Resolves: #1666070
 
-* Mon Dec 01 2019 Tomas Pelka <tpelka@redhat.com> - 3.32.2-20
+* Mon Dec 02 2019 Tomas Pelka <tpelka@redhat.com> - 3.32.2-20
 - Need rebuild in correct build target
   Resolves: #1730891
 

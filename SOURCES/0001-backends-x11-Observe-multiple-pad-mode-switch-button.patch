@@ -42,7 +42,7 @@ index 1254aca3a..c33adffc2 100644
 +    {
 +      button_group = clutter_input_device_xi2_get_button_group (device, i);
 +      if (button_group == group)
-+        switch_buttons = g_list_prepend (switch_buttons, GINT_TO_POINTER (button));
++        switch_buttons = g_list_prepend (switch_buttons, GINT_TO_POINTER (i));
 +    }
 +
 +  switch_buttons = g_list_reverse (switch_buttons);
@@ -53,7 +53,7 @@ index 1254aca3a..c33adffc2 100644
 +      /* If there's multiple switch buttons, we don't toggle but assign a mode
 +       * to each of those buttons.
 +       */
-+      next_mode = g_list_position (switch_buttons, GINT_TO_POINTER (button));
++      next_mode = g_list_index (switch_buttons, GINT_TO_POINTER (button));
 +    }
 +  else if (switch_buttons)
 +    {
