@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       47%{?dist}
+Release:       48%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -300,6 +300,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Sep 21 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-48
+- Fix GLX stereo buffer rebase error
+  Resolves: #1880339
+
 * Thu Sep 03 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-47
 - Fix screen sharing on wayland
   Resolves: #1873963
