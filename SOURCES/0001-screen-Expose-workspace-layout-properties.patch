@@ -1,4 +1,4 @@
-From 6b8e2636911c79d77d95aaac62336dd4f4063f63 Mon Sep 17 00:00:00 2001
+From 5efefc0e46963749a53a8d81ff6641fd6f9e6e1f Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Florian=20M=C3=BCllner?= <fmuellner@gnome.org>
 Date: Tue, 4 Jun 2019 21:21:37 +0200
 Subject: [PATCH] screen: Expose workspace layout properties
@@ -13,11 +13,11 @@ workspace layouts it supports.
 
 https://gitlab.gnome.org/GNOME/mutter/merge_requests/618
 ---
- src/core/screen.c | 27 +++++++++++++++++++++++++++
- 1 file changed, 27 insertions(+)
+ src/core/screen.c | 30 ++++++++++++++++++++++++++++++
+ 1 file changed, 30 insertions(+)
 
 diff --git a/src/core/screen.c b/src/core/screen.c
-index c14bba0cf..4fac02cdb 100644
+index c14bba0cf..090baecda 100644
 --- a/src/core/screen.c
 +++ b/src/core/screen.c
 @@ -81,6 +81,9 @@ static void on_monitors_changed          (MetaMonitorManager *manager,
@@ -75,6 +75,16 @@ index c14bba0cf..4fac02cdb 100644
  }
  
  /**
+@@ -1785,6 +1812,9 @@ meta_screen_override_workspace_layout (MetaScreen      *screen,
+   screen->rows_of_workspaces = n_rows;
+   screen->columns_of_workspaces = n_columns;
+ 
++  g_object_notify (G_OBJECT (screen), "layout-columns");
++  g_object_notify (G_OBJECT (screen), "layout-rows");
++
+   /* In theory we should remove _NET_DESKTOP_LAYOUT from _NET_SUPPORTED at this
+    * point, but it's unlikely that anybody checks that, and it's unlikely that
+    * anybody who checks that handles changes, so we'd probably just create
 -- 
-2.21.0
+2.26.2
 

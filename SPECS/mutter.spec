@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       22%{?dist}
+Release:       26%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -114,6 +114,17 @@ Patch284: 0001-core-Hide-close-dialog-before-destroying.patch
 
 # Add PING_TIMEOUT_DELAY to mutter MetaPreferences #1809164
 Patch285: 0001-display-Make-check-alive-timeout-configureable.patch
+
+# Improve performance under load (#1824869)
+Patch290: 0001-clutter-avoid-redundant-_clutter_paint_node_init_typ.patch
+Patch291: 0002-clutter-avoid-g_signal_emit_by_name-from-ClutterActo.patch
+Patch292: 0003-clutter-fix-hole-in-ClutterPaintNode.patch
+
+# https://bugzilla.redhat.com/show_bug.cgi?id=1625306
+Patch295: fix-extended-osk-characters.patch
+
+# Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages (#1846242)
+Patch296: 0001-stage-x11-Check-that-message-is-WM_PROTOCOLS-before-.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -270,6 +281,22 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Mon Jun 22 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-26
+- Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages
+  Resolves: #1846242
+
+* Wed Jun 17 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-25
+- Notify workspace layout changes
+  Resolves: #1848103
+
+* Tue May 26 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-24
+- Fix extended OSK keys
+  Resolves: #1625306
+
+* Fri Apr 17 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-23
+- Improve performance under IO load
+  Resolves: #1824869
+
 * Fri Mar 06 2020 Florian Müllner <fmuellner@redhat.com> - 3.28.3-22
 - Include one more close-dialog backport
   Related: #1753799
