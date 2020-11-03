@@ -3,12 +3,12 @@
 %global gsettings_desktop_schemas_version 3.21.4
 %global json_glib_version 0.12.0
 %global libinput_version 1.4
-%global pipewire_version 0.2.2
+%global pipewire_version 0.3.0
 %global mutter_api_version 4
 
 Name:          mutter
 Version:       3.32.2
-Release:       36%{?dist}
+Release:       48%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -111,8 +111,53 @@ Patch281: 0001-crtc-xrandr-Respect-configured-RANDR-panning.patch
 # gnome-shell core dump after connection to docking station (#1809079)
 Patch282: handle-hotplug-better.patch
 
-# Fix corrupted background after suspend (#1829261)
-Patch283: 0001-background-Reload-when-GPU-memory-is-invalidated.patch
+# Improve performance under load (#1820760)
+Patch290: 0001-clutter-avoid-redundant-_clutter_paint_node_init_typ.patch
+Patch291: 0002-clutter-avoid-g_signal_emit_by_name-from-ClutterActo.patch
+Patch292: 0003-clutter-fix-hole-in-ClutterPaintNode.patch
+
+# Fix corrupted background after suspend (#1828162)
+Patch300: 0001-background-Reload-when-GPU-memory-is-invalidated.patch
+
+# Backport screen cast and remote desktop improvements (#1837381)
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/623
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/752
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/976
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1022
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1062
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/687
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1086
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1115
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1106
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1129
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1251
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1174
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1258
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1212
+Patch400: screen-cast-remote-desktop-improvements.patch
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1283
+Patch401: 0001-screen-cast-src-Destroy-hash-dmabuf-table-after-stre.patch
+Patch402: 0002-renderer-native-Don-t-leak-DMA-buffer-CoglFramebuffe.patch
+Patch403: 0001-renderer-Add-API-to-check-whether-renderer-is-hardwa.patch
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1318 (#1847062)
+Patch404: 0001-backend-Add-getter-for-MetaScreenCast.patch
+Patch405: 0002-renderer-native-Add-API-to-get-primary-GPU.patch
+Patch406: 0003-screen-cast-Move-DMA-buffer-allocation-to-MetaScreen.patch
+Patch407: 0004-screen-cast-Disable-DMA-buffer-based-screen-casting-.patch
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1351
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1365
+Patch408: cursor-move-only-screen-cast-fixes.patch
+Patch409: mutter-bump-screencast-api-version.patch
+
+# Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages (#1847203)
+Patch500: 0001-stage-x11-Check-that-message-is-WM_PROTOCOLS-before-.patch
+
+# Don't show widow actor until explictly shown (#1719937)
+Patch501: 0001-window-actor-Don-t-show-actor-until-meta_window_acto.patch
+
+# Handle GPU unplug gracefully (#1846191)
+Patch502: 0001-monitor-manager-kms-Trigger-hotplug-processing-on-gp.patch
+Patch503: 0002-gpu-kms-Reset-CRTC-mode-and-output-list-if-no-resour.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -255,13 +300,61 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
-* Wed May 06 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-36
+* Mon Sep 21 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-48
+- Fix GLX stereo buffer rebase error
+  Resolves: #1880339
+
+* Thu Sep 03 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-47
+- Fix screen sharing on wayland
+  Resolves: #1873963
+
+* Wed Jul 15 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-46
+- Handle cursor only screen cast frames better
+  Related: #1837381
+
+* Thu Jul 02 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-45
+- Handle GPU unplug gracefully
+  Resolves: #1846191
+
+* Thu Jun 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-44
+- Don't show widow actor until explictly shown
+  Resolves: #1719937
+
+* Thu Jun 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-43
+- Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages
+  Resolves: #1847203
+
+* Tue Jun 16 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-42
+- Don't pass DMA buffers if they can't be mmap():ed
+  Related: #1847062
+
+* Wed Jun 10 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-41
+- Backport is_rendering_hardware_acclerated() API
+  Related: #1837381
+
+* Wed Jun 03 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-40
+- Fix DMA buffer memory leak
+  Related: #1837381
+
+* Mon May 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-39
+- Fix incorrect pipewire dependency version
+  Related: #1837381
+
+* Mon May 25 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-38
+- Backport screen cast and remote desktop improvements
+  Resolves: #1837381
+
+* Tue May 19 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-37
 - Fix corrupted background after suspend
-  Resolves: #1829261
+  Resolves: #1828162
+
+* Wed Apr 08 2020 Florian Müllner <fmuellner@redhat.com> - 3.32.2-36
+- Improve performance under IO load
+  Resolves: #1820760
 
 * Mon Mar 23 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-35
 - Drop EGLStream robustness patches
-  Resolves: #1821198
+  Resolves: #1815430
 
 * Thu Mar 05 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-34
 - gnome-shell core dump after connection to docking station
@@ -319,7 +412,7 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 - Fix mode switch pad buttons without LEDs
   Resolves: #1666070
 
-* Mon Dec 01 2019 Tomas Pelka <tpelka@redhat.com> - 3.32.2-20
+* Mon Dec 02 2019 Tomas Pelka <tpelka@redhat.com> - 3.32.2-20
 - Need rebuild in correct build target
   Resolves: #1730891
 
