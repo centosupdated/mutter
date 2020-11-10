@@ -1,0 +1,79 @@
+From a2e8cf329ba80ea43864829f8d95f3e2b751e579 Mon Sep 17 00:00:00 2001
+From: Ray Strode <rstrode@redhat.com>
+Date: Wed, 14 Oct 2020 14:20:33 -0400
+Subject: [PATCH 4/4] src: Export MetaWaylandX11 to introspection
+
+This avoids a harmless warning at startup for gnome-shell
+---
+ src/Makefile.am | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/Makefile.am b/src/Makefile.am
+index 8b21d2f6c..56761727e 100644
+--- a/src/Makefile.am
++++ b/src/Makefile.am
+@@ -535,60 +535,61 @@ libmutterinclude_headers =			\
+ 	meta/errors.h				\
+ 	meta/group.h				\
+ 	meta/keybindings.h			\
+ 	meta/main.h				\
+ 	meta/meta-backend.h			\
+ 	meta/meta-background.h			\
+ 	meta/meta-background-actor.h		\
+ 	meta/meta-background-image.h		\
+ 	meta/meta-background-group.h		\
+ 	meta/meta-close-dialog.h		\
+ 	meta/meta-inhibit-shortcuts-dialog.h	\
+ 	meta/meta-cursor-tracker.h		\
+ 	meta/meta-dnd.h			\
+ 	meta/meta-idle-monitor.h		\
+ 	meta/meta-plugin.h			\
+ 	meta/meta-monitor-manager.h		\
+ 	meta/meta-settings.h			\
+ 	meta/meta-shaped-texture.h		\
+ 	meta/meta-shadow-factory.h		\
+ 	meta/meta-stage.h			\
+ 	meta/meta-window-actor.h		\
+ 	meta/meta-window-group.h		\
+ 	meta/meta-window-shape.h		\
+ 	meta/prefs.h				\
+ 	meta/screen.h				\
+ 	meta/theme.h				\
+ 	meta/types.h				\
+ 	meta/util.h				\
+ 	meta/window.h				\
+ 	meta/workspace.h			\
++	x11/window-x11.h                        \
+ 	$(NULL)
+ 
+ libmutterinclude_built_headers =		\
+ 	meta/meta-version.h			\
+ 	meta/meta-enum-types.h			\
+ 	$(NULL)
+ 
+ libmutterinclude_base_headers =			\
+ 	$(libmutterinclude_headers)		\
+ 	$(libmutterinclude_built_headers)
+ 
+ libmutterincludedir = $(includedir)/mutter/meta
+ 
+ libmutterinclude_HEADERS =			\
+ 	$(libmutterinclude_headers)
+ 
+ nodist_libmutterinclude_HEADERS =		\
+ 	$(libmutterinclude_built_headers)
+ 
+ bin_PROGRAMS=mutter
+ noinst_PROGRAMS=
+ 
+ mutter_SOURCES = core/mutter.c
+ mutter_LDADD = $(MUTTER_LIBS) libmutter-@LIBMUTTER_API_VERSION@.la
+ 
+ libexec_PROGRAMS = mutter-restart-helper
+ mutter_restart_helper_SOURCES = core/restart-helper.c
+ mutter_restart_helper_LDADD = $(MUTTER_LIBS)
+ 
+ include Makefile-tests.am
+-- 
+2.26.2
+

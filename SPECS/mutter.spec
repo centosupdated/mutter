@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       26%{?dist}
+Release:       28%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -125,6 +125,48 @@ Patch295: fix-extended-osk-characters.patch
 
 # Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages (#1846242)
 Patch296: 0001-stage-x11-Check-that-message-is-WM_PROTOCOLS-before-.patch
+
+# Turn stacking warning into debug log (#1811029)
+Patch297: 0001-stack-tracker-Fix-coding-style-of-meta_stack_op_appl.patch
+Patch298: 0002-stack-tracker-Don-t-log-warnings-on-race-conditions.patch
+
+# Backport of upstream fixes
+# https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/682
+
+Patch401: 0001-cogl-Use-autopointers-to-free-structs-on-return.patch
+Patch402: 0002-cogl-Define-autoptr-cleanup-functions-for-Cogl-types.patch
+Patch403: 0003-cogl-vertex-buffer-Don-t-try-to-use-free-d-data.patch
+Patch404: 0004-cogl-onscreen-template-Unref-the-swap-chain.patch
+Patch405: 0005-cogl-framebuffer-Unref-the-config-swap-chain-if-set.patch
+Patch406: 0006-clutter-backend-Use-an-auto-pointer-to-handle-the-te.patch
+Patch407: 0007-clutter-Keep-a-device-reference-with-events.patch
+Patch408: 0008-clutter-event-Use-all-events-Hash-table-as-a-Set-wit.patch
+Patch409: 0009-clutter-actor-Take-the-marging-boxed-type-if-valid.patch
+Patch410: 0010-clutter-actor-meta-Notify-when-actor-property-change.patch
+Patch411: 0011-clutter-actor-meta-Unset-the-actor-if-disposed-calli.patch
+Patch412: 0012-clutter-stage-manager-Pause-the-master-clock-when-al.patch
+Patch413: 0013-cally-stage-Set-the-keyfocus-to-NULL-if-the-stage-is.patch
+Patch414: 0014-cally-stage-Monitor-key-focus-actor-via-destroyed-si.patch
+Patch415: 0015-group-Free-group-if-returning-early.patch
+Patch416: 0016-surface-actor-Destroy-the-pending-damage-region-on-d.patch
+Patch417: 0017-CrtcMode-Free-the-mode-name-on-finalize.patch
+Patch418: 0018-monitor-config-manager-Always-free-temporary-region-.patch
+Patch419: 0019-monitor-config-store-Use-autopointers-to-cleanup-par.patch
+Patch420: 0020-monitor-Free-the-existing-mode-if-replacing-it.patch
+Patch421: 0021-monitor-Use-delete-link-to-free-the-tiled-modes-whil.patch
+Patch422: 0022-monitor-config-store-Check-if-a-config-is-system-one.patch
+Patch423: 0023-monitor-config-migration-Unref-the-new-config-once-a.patch
+Patch424: 0024-monitor-config-migration-Free-the-output-key-on-inva.patch
+Patch425: 0025-compositor-Use-meta_window_actor_from_window-to-get-.patch
+Patch426: 0026-compositor-Fix-indentation-on-show-window.patch
+Patch427: 0027-window-actor-Unset-the-window-compositor-private-on-.patch
+Patch428: 0028-cleanup-Unref-GSource-s-once-attached.patch
+
+# Leaks fixes
+Patch501: 0001-cally-Fix-state-set-leak.patch
+Patch502: 0002-barriers-Fix-leak-in-meta_barrier_destroy.patch
+Patch503: 0003-barriers-Free-backend-implementation-at-dispose-time.patch
+Patch504: 0004-src-Export-MetaWaylandX11-to-introspection.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -281,6 +323,14 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Wed Oct 14 2020 Ray Strode <rstrode@redhat.com> - 3.28.3-28
+- Try to fix leaks
+  Resolves: #1717000
+
+* Mon Jun 22 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-27
+- Turn stacking warning into debug log
+  Resolves: #1811029
+
 * Mon Jun 22 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-26
 - Only treat WM_PROTOCOLS messages as WM_PROTOCOL messages
   Resolves: #1846242

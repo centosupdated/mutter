@@ -1,0 +1,243 @@
+From 14c2a8eba29647336ca80ce4ed0afe8352fa8818 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
+Date: Thu, 25 Jul 2019 01:10:02 +0200
+Subject: [PATCH 14/28] cally/stage: Monitor key-focus actor via "destroyed"
+ signal
+
+We use a weak pointer for monitoring the state of the key-focused actor, however
+actors are considered dead once we get a "destroyed" signal instead (that
+happens) before actual GObject disposition.
+Also the weak pointer was set twice if the same actor was signaled as
+key-focused twice in a row.
+
+So instead of using weak pointers, connect to the "destroy" signal to nullify
+the key_focus actor pointer, and don't connect to the signal multiple times.
+Also use a signal handler to manage the connection, that implies less operations
+on disconnection.
+
+https://gitlab.gnome.org/GNOME/mutter/merge_requests/682
+---
+ clutter/clutter/cally/cally-stage.c | 53 ++++++++++++++++++++++-------
+ 1 file changed, 40 insertions(+), 13 deletions(-)
+
+diff --git a/clutter/clutter/cally/cally-stage.c b/clutter/clutter/cally/cally-stage.c
+index 5638c1bb1..147ec72e6 100644
+--- a/clutter/clutter/cally/cally-stage.c
++++ b/clutter/clutter/cally/cally-stage.c
+@@ -30,173 +30,200 @@
+  *
+  * Some implementation details: at this moment #CallyStage is used as
+  * the most similar Window object in this toolkit (ie: emitting window
+  * related signals), although the real purpose of #ClutterStage is
+  * being a canvas. Anyway, this is required for applications using
+  * just clutter, or directly #ClutterStage
+  */
+ #include "clutter-build-config.h"
+ 
+ #include "cally-stage.h"
+ #include "cally-actor-private.h"
+ 
+ /* AtkObject.h */
+ static void                  cally_stage_real_initialize (AtkObject *obj,
+                                                           gpointer   data);
+ static AtkStateSet*          cally_stage_ref_state_set   (AtkObject *obj);
+ 
+ /* AtkWindow */
+ static void                  cally_stage_window_interface_init (AtkWindowIface *iface);
+ 
+ /* Auxiliar */
+ static void                  cally_stage_activate_cb     (ClutterStage *stage,
+                                                           gpointer      data);
+ static void                  cally_stage_deactivate_cb   (ClutterStage *stage,
+                                                           gpointer      data);
+ 
+ struct _CallyStagePrivate
+ {
+   /* NULL means that the stage will receive the focus */
+   ClutterActor *key_focus;
++  gulong key_focus_destroyed_id;
+ 
+   gboolean active;
+ };
+ 
+ G_DEFINE_TYPE_WITH_CODE (CallyStage,
+                          cally_stage,
+                          CALLY_TYPE_GROUP,
+                          G_ADD_PRIVATE (CallyStage)
+                          G_IMPLEMENT_INTERFACE (ATK_TYPE_WINDOW,
+                                                 cally_stage_window_interface_init));
+ 
++static void
++cally_stage_dispose (GObject *object)
++{
++  CallyStage *self = CALLY_STAGE (object);
++
++  if (self->priv->key_focus)
++    {
++      if (self->priv->key_focus_destroyed_id)
++        {
++          g_signal_handler_disconnect (self->priv->key_focus,
++                                       self->priv->key_focus_destroyed_id);
++          self->priv->key_focus_destroyed_id = 0;
++        }
++
++      self->priv->key_focus = NULL;
++    }
++
++  G_OBJECT_CLASS (cally_stage_parent_class)->dispose (object);
++}
++
+ static void
+ cally_stage_class_init (CallyStageClass *klass)
+ {
++  GObjectClass *gobject_class = G_OBJECT_CLASS (klass);
+   AtkObjectClass *class = ATK_OBJECT_CLASS (klass);
+ 
+   /* AtkObject */
+   class->initialize = cally_stage_real_initialize;
+   class->ref_state_set = cally_stage_ref_state_set;
++
++  gobject_class->dispose = cally_stage_dispose;
+ }
+ 
+ static void
+ cally_stage_init (CallyStage *cally_stage)
+ {
+   CallyStagePrivate *priv = cally_stage_get_instance_private (cally_stage);
+ 
+   cally_stage->priv = priv;
+ 
+   priv->active = FALSE;
+ }
+ 
+ /**
+  * cally_stage_new:
+  * @actor: a #ClutterActor
+  *
+  * Creates a new #CallyStage for the given @actor. @actor should be a
+  * #ClutterStage.
+  *
+  * Return value: the newly created #AtkObject
+  *
+  * Since: 1.4
+  */
+ AtkObject*
+ cally_stage_new (ClutterActor *actor)
+ {
+   GObject   *object     = NULL;
+   AtkObject *accessible = NULL;
+ 
+   g_return_val_if_fail (CLUTTER_IS_STAGE (actor), NULL);
+ 
+   object = g_object_new (CALLY_TYPE_STAGE, NULL);
+ 
+   accessible = ATK_OBJECT (object);
+   atk_object_initialize (accessible, actor);
+ 
+   return accessible;
+ }
+ 
+ static void
+ cally_stage_notify_key_focus_cb (ClutterStage *stage,
+                                  GParamSpec   *pspec,
+                                  CallyStage   *self)
+ {
+   ClutterActor *key_focus = NULL;
+   AtkObject *new = NULL;
+ 
+   if (self->priv->active == FALSE)
+     return;
+ 
+   key_focus = clutter_stage_get_key_focus (stage);
+ 
+   if (key_focus == CLUTTER_ACTOR (stage))
+     key_focus = NULL;
+ 
+   if (key_focus != self->priv->key_focus)
+     {
+       AtkObject *old = NULL;
+ 
+-      if (self->priv->key_focus != NULL)
++      if (self->priv->key_focus != NULL && self->priv->key_focus_destroyed_id)
+         {
+-          g_object_remove_weak_pointer (G_OBJECT (self->priv->key_focus),
+-                                        (gpointer *) &self->priv->key_focus);
+-          old = clutter_actor_get_accessible (self->priv->key_focus);
++          g_signal_handler_disconnect (self->priv->key_focus,
++                                       self->priv->key_focus_destroyed_id);
++          self->priv->key_focus_destroyed_id = 0;
+         }
+-      else
+-        old = clutter_actor_get_accessible (CLUTTER_ACTOR (stage));
++
++      old = clutter_actor_get_accessible (self->priv->key_focus ?
++                                          self->priv->key_focus :
++                                          CLUTTER_ACTOR (stage));
+ 
+       atk_object_notify_state_change (old,
+                                       ATK_STATE_FOCUSED,
+                                       FALSE);
+     }
+ 
+   /* we keep notifying the focus gain without checking previous
+    * key-focus to avoid some missing events due timing
+    */
+   self->priv->key_focus = key_focus;
+ 
+-  if (key_focus != NULL)
++  if (key_focus != NULL && !self->priv->key_focus_destroyed_id)
+     {
+       /* ensure that if the key focus goes away, the field inside
+        * CallyStage is reset. see bug:
+        *
+        * https://bugzilla.gnome.org/show_bug.cgi?id=692706
+        *
+        * we remove the weak pointer above.
+        */
+-      g_object_add_weak_pointer (G_OBJECT (self->priv->key_focus),
+-                                 (gpointer *) &self->priv->key_focus);
+-
+-      new = clutter_actor_get_accessible (key_focus);
++      self->priv->key_focus_destroyed_id =
++        g_signal_connect_swapped (self->priv->key_focus, "destroy",
++                                  G_CALLBACK (g_nullify_pointer),
++                                  &self->priv->key_focus);
+     }
+-  else
+-    new = clutter_actor_get_accessible (CLUTTER_ACTOR (stage));
++
++  new = clutter_actor_get_accessible (key_focus ?
++                                      key_focus : CLUTTER_ACTOR (stage));
+ 
+   atk_object_notify_state_change (new,
+                                   ATK_STATE_FOCUSED,
+                                   TRUE);
+ }
+ 
+ static void
+ cally_stage_real_initialize (AtkObject *obj,
+                              gpointer  data)
+ {
+   ClutterStage *stage = NULL;
+ 
+   g_return_if_fail (CALLY_IS_STAGE (obj));
+ 
+   ATK_OBJECT_CLASS (cally_stage_parent_class)->initialize (obj, data);
+ 
+   stage = CLUTTER_STAGE (CALLY_GET_CLUTTER_ACTOR (obj));
+ 
+   g_signal_connect (stage, "activate", G_CALLBACK (cally_stage_activate_cb), obj);
+   g_signal_connect (stage, "deactivate", G_CALLBACK (cally_stage_deactivate_cb), obj);
+   g_signal_connect (stage, "notify::key-focus",
+                     G_CALLBACK (cally_stage_notify_key_focus_cb), obj);
+ 
+   atk_object_set_role (obj, ATK_ROLE_WINDOW);
+ }
+ 
+ static AtkStateSet*
+ cally_stage_ref_state_set   (AtkObject *obj)
+ {
+   CallyStage   *cally_stage = NULL;
+-- 
+2.26.2
+
