@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       28%{?dist}
+Release:       30%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -168,6 +168,12 @@ Patch502: 0002-barriers-Fix-leak-in-meta_barrier_destroy.patch
 Patch503: 0003-barriers-Free-backend-implementation-at-dispose-time.patch
 Patch504: 0004-src-Export-MetaWaylandX11-to-introspection.patch
 
+# More Leak fixes
+Patch601: 0001-clutter-actor-Don-t-emit-the-parent-set-signal-on-de.patch
+Patch602: 0002-clutter-actor-Don-t-emit-property-changes-after-dest.patch
+
+Patch701: 0001-idle-monitor-NULL-check-cached-InhibitedActions-prop.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -323,6 +329,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Thu Nov 12 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-30
+- Try to fix leaks even more and a log spew fix
+  Resolves: #1897063
+
 * Wed Oct 14 2020 Ray Strode <rstrode@redhat.com> - 3.28.3-28
 - Try to fix leaks
   Resolves: #1717000
