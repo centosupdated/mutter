@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       49%{?dist}
+Release:       50%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -303,6 +303,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Thu Nov 26 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-50
+- Fix GLX stereo buffer rebase error
+  Resolves: #1889528
+
 * Tue Nov 10 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-49
 - Add tile based shadow buffer damage tracking
   Resolves: #1670273
