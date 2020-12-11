@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       50%{?dist}
+Release:       51%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -162,6 +162,9 @@ Patch503: 0002-gpu-kms-Reset-CRTC-mode-and-output-list-if-no-resour.patch
 # Add tile based shadow buffer damage tracking (#1670273)
 Patch504: shadow-buffer-tile-damage.patch
 
+# Add PING_TIMEOUT_DELAY to mutter MetaPreferences (#1886034)
+Patch505: 0001-display-Make-check-alive-timeout-configureable.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -303,6 +306,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Dec 07 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-51
+- Add PING_TIMEOUT_DELAY to mutter MetaPreferences
+  Resolves: #1886034
+
 * Thu Nov 26 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-50
 - Fix GLX stereo buffer rebase error
   Resolves: #1889528
