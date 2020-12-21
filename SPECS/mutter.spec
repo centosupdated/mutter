@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       51%{?dist}
+Release:       53%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -165,6 +165,13 @@ Patch504: shadow-buffer-tile-damage.patch
 # Add PING_TIMEOUT_DELAY to mutter MetaPreferences (#1886034)
 Patch505: 0001-display-Make-check-alive-timeout-configureable.patch
 
+# Polyinstantiation (#1861769)
+Patch506: 0001-xwayland-Don-t-spew-warnings-when-looking-for-X11-di.patch
+Patch507: 0002-xwayland-Make-sure-tmp-.X11-unix-exists.patch
+
+# Mitigate nouveau misidentifying connectors (#1786496)
+Patch508: 0001-monitor-config-manager-Handle-multiple-builtin-panel.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -306,6 +313,16 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Thu Dec 17 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-53
+- Fix test case backport
+  Related: #1786496
+
+* Thu Dec 17 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-52
+- Support polyinstantiation
+  Resolves: #1861769
+- Mitigate nouveau misidentifying connectors
+  Resolves: #1786496
+
 * Mon Dec 07 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-51
 - Add PING_TIMEOUT_DELAY to mutter MetaPreferences
   Resolves: #1886034
