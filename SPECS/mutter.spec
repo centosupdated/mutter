@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       53%{?dist}
+Release:       54%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -313,6 +313,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Tue Jan 12 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-54
+- Fix polyinstantiation patch backport
+  Resolves: #1861769
+
 * Thu Dec 17 2020 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-53
 - Fix test case backport
   Related: #1786496
