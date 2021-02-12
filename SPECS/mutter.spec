@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       54%{?dist}
+Release:       55%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -172,6 +172,11 @@ Patch507: 0002-xwayland-Make-sure-tmp-.X11-unix-exists.patch
 # Mitigate nouveau misidentifying connectors (#1786496)
 Patch508: 0001-monitor-config-manager-Handle-multiple-builtin-panel.patch
 
+# Don't ever enable double buffered shadowfb and fix software rendering
+# detection (#1921151)
+Patch509: 0001-clutter-stage-view-Hide-double-buffered-shadowfb-beh.patch
+Patch510: 0002-cogl-gpu-info-Fix-software-acceleration-detection.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -313,6 +318,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Tue Feb 09 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-55
+- Fix slow nouveau with llvmpipe
+  Resolves: #1921151
+
 * Tue Jan 12 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-54
 - Fix polyinstantiation patch backport
   Resolves: #1861769
