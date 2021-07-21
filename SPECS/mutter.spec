@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       57%{?dist}
+Release:       58%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -183,6 +183,9 @@ Patch511: geometric-picking.patch
 
 Patch520: 0001-clutter-Backport-of-touch-mode.patch
 
+# Backport passing -xauth and adding local user to xhost (#1949176)
+Patch521: xwayland-xauth-xhost-user.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -324,6 +327,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Jul 05 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-58
+- Backport xauth and xhost patches
+  Resolves: #1949176
+
 * Mon Feb 22 2021 Carlos Garnacho <cgarnach@redhat.com> - 3.32.2-57
 - Backport touch-mode
   Resolves: #1833787
