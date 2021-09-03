@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       59%{?dist}
+Release:       60%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -188,6 +188,9 @@ Patch521: xwayland-xauth-xhost-user.patch
 
 # Backport fixes avoiding frozen partly off-screen clients (#1989035)
 Patch522: wayland-frame-callback-rework.patch
+# Backport fix avoiding regression due to the above changes (#1999120)
+Patch523: 0001-wayland-Move-check-for-present-window-out-of-the-act.patch
+Patch524: 0002-wayland-dnd-surface-Propagate-commit-to-parent-class.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -330,6 +333,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Aug 30 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-60
+- Backport fix avoiding DND regression
+  Resolves: #1999120
+
 * Fri Aug 06 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-59
 - Backport fixes avoiding frozen partly off-screen clients
   Resolves: #1989035
