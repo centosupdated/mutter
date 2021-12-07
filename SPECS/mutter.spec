@@ -9,8 +9,8 @@
 %global tarball_version %%(echo %{version} | tr '~' '.')
 
 Name:          mutter
-Version:       40.4
-Release:       3%{?dist}
+Version:       40.6
+Release:       1%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -51,9 +51,13 @@ Patch9:       0001-main-be-more-aggressive-in-assuming-X11-backend.patch
 # Fixes --replace
 Patch10:      0001-backend-Clean-up-renderer-after-clutter-backendm.patch
 
-# Fixes a race in wl_seat capabilities (rhbz#1957807)
+# Fixes a race in wl_seat capabilities (rhbz#2003032)
 # https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/77
 Patch11: 0001-wayland-Avoid-a-race-in-wl_seat-capabilities.patch
+
+# OSK keyboard repeat fix
+# https://bugzilla.redhat.com/show_bug.cgi?id=2010705
+Patch12: 0001-backends-x11-Fix-key-repeat-of-on-screen-keyboard-fo.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -200,9 +204,17 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Nov 08 2021 Florian Müllner <fmuellner@redhat.com> - 40.6-1
+- Update to 40.6
+  Resolves: #2021064
+
+* Tue Nov  2 2021 Ray Strode <rstrode@redhat.com> - 40.4-4
+- Maintain shift state when doing key repeat in on screen keyboard
+  Related: #2010705
+
 * Fri Sep 10 2021 Olivier Fourdan <ofourdan@redhat.com> - 40.4-3
 - Fixes a race in wl_seat capabilities
-  Resolves: #1957807
+  Resolves: #2003032
 
 * Wed Aug 27 2021 Florian Müllner <fmuellner@redhat.com> - 40.4-2
 - Remove firstboot(windowmanager) provide
