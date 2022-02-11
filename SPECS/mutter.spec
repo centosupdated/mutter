@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       60%{?dist}
+Release:       61%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -192,6 +192,9 @@ Patch522: wayland-frame-callback-rework.patch
 Patch523: 0001-wayland-Move-check-for-present-window-out-of-the-act.patch
 Patch524: 0002-wayland-dnd-surface-Propagate-commit-to-parent-class.patch
 
+# Backport monitor configuration policy feature (#2001655)
+Patch525: monitor-config-policy.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -333,9 +336,13 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Fri Feb 04 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-61
+- Backport monitor configuration policy feature
+  Resolves: #2001655
+
 * Mon Aug 30 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-60
 - Backport fix avoiding DND regression
-  Resolves: #1999120
+  Resolves: #2000905
 
 * Fri Aug 06 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-59
 - Backport fixes avoiding frozen partly off-screen clients
