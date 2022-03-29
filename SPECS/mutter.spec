@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       59%{?dist}
+Release:       63%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -188,6 +188,15 @@ Patch521: xwayland-xauth-xhost-user.patch
 
 # Backport fixes avoiding frozen partly off-screen clients (#1989035)
 Patch522: wayland-frame-callback-rework.patch
+# Backport fix avoiding regression due to the above changes (#1999120)
+Patch523: 0001-wayland-Move-check-for-present-window-out-of-the-act.patch
+Patch524: 0002-wayland-dnd-surface-Propagate-commit-to-parent-class.patch
+
+# Backport monitor configuration policy feature (#2001655)
+Patch525: monitor-config-policy.patch
+
+# Backport EGLStream overview fixes (#1977721)
+Patch526: eglstream-overview-fixes.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -330,6 +339,22 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Thu Feb 24 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-63
+- Fix EGLStream overview fixes backport
+  Related: #1977721
+
+* Mon Feb 21 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-62
+- Backport EGLStream overview fixes
+  Resolves: #1977721
+
+* Fri Feb 04 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-61
+- Backport monitor configuration policy feature
+  Resolves: #2001655
+
+* Mon Aug 30 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-60
+- Backport fix avoiding DND regression
+  Resolves: #2000905
+
 * Fri Aug 06 2021 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-59
 - Backport fixes avoiding frozen partly off-screen clients
   Resolves: #1989035
