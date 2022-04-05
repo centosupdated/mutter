@@ -9,8 +9,8 @@
 %global tarball_version %%(echo %{version} | tr '~' '.')
 
 Name:          mutter
-Version:       40.8
-Release:       2%{?dist}
+Version:       40.9
+Release:       1%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -61,6 +61,12 @@ Patch12: 0001-backends-x11-Fix-key-repeat-of-on-screen-keyboard-fo.patch
 
 # Backport monitor configuration policy feature (#2046159)
 Patch13: monitor-config-policy.patch
+
+# Backport dumb buffer cursor support (EGLStream) (#2055015)
+Patch14: hw-cursor-dumb-buffer.patch
+
+# Backport EGLStream overview fixes (#2052584)
+Patch15: eglstream-overview-fixes.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -208,6 +214,18 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Tue Feb 22 2022 Florian Müllner <fmuellner@redhat.com> - 40.9-1
+- Update to 40.9
+  Resolves: #2056414
+
+* Mon Feb 21 2022 Jonas Ådahl <jadahl@redhat.com> - 40.8-4
+- Backport EGLStream overview fixes
+  Resolves: #2052584
+
+* Mon Feb 21 2022 Jonas Ådahl <jadahl@redhat.com> - 40.8-3
+- Backport dumb buffer cursor support (EGLStream)
+  Resolves: #2055015
+
 * Fri Feb 04 2022 Jonas Ådahl <jadahl@redhat.com> - 40.8-2
 - Backport monitor configuration policy feature
   Resolves: #2046159
