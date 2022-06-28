@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       30%{?dist}
+Release:       31%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -174,6 +174,9 @@ Patch602: 0002-clutter-actor-Don-t-emit-property-changes-after-dest.patch
 
 Patch701: 0001-idle-monitor-NULL-check-cached-InhibitedActions-prop.patch
 
+# Fix race condition causing stuck pointer grabs (rhbz#2054507)
+Patch702: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -329,6 +332,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Mon Apr 25 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-31
+- Fix race condition causing stuck pointer grabs
+  Resolves: #2054507
+
 * Thu Nov 12 2020 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-30
 - Try to fix leaks even more and a log spew fix
   Resolves: #1897063
