@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       64%{?dist}
+Release:       65%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -201,6 +201,9 @@ Patch526: eglstream-overview-fixes.patch
 # Backport fix for stuck _NET_WM_FRAME_DRAWN handling (#2060305)
 Patch527: 0001-compositor-Make-sure-_NET_WM_FRAME_DRAWN-timestamp-h.patch
 
+# Fix race condition causing stuck pointer grabs (#2090168)
+Patch528: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -342,6 +345,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Mon Jun 27 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-65
+- Fix race condition causing stuck pointer grabs
+  Resolves: #2090168
+
 * Fri Mar 18 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-64
 - Backport fix for stuck _NET_WM_FRAME_DRAWN handling
   Resolves: #2060305
