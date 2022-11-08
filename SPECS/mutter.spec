@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       64%{?dist}
+Release:       66%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -198,8 +198,14 @@ Patch525: monitor-config-policy.patch
 # Backport EGLStream overview fixes (#1977721)
 Patch526: eglstream-overview-fixes.patch
 
-# Backport fix for stuck _NET_WM_FRAME_DRAWN handling (#2090329)
+# Backport fix for stuck _NET_WM_FRAME_DRAWN handling (#2060305)
 Patch527: 0001-compositor-Make-sure-_NET_WM_FRAME_DRAWN-timestamp-h.patch
+
+# Fix race condition causing stuck pointer grabs (#2090168)
+Patch528: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
+
+# Downgrade assert to warning (#2089311)
+Patch529: 0001-workspace-Downgrade-assert-to-warning-when-adding-wi.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -342,9 +348,17 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
-* Thu Jun 09 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-64
+* Mon Aug 29 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-66
+- Downgrade assert to warning
+  Resolves: #2089311
+
+* Mon Jun 27 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-65
+- Fix race condition causing stuck pointer grabs
+  Resolves: #2090168
+
+* Fri Mar 18 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-64
 - Backport fix for stuck _NET_WM_FRAME_DRAWN handling
-  Resolves: #2090329
+  Resolves: #2060305
 
 * Thu Feb 24 2022 Jonas Ådahl <jadahl@redhat.com> - 3.32.2-63
 - Fix EGLStream overview fixes backport
