@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       40.9
-Release:       9%{?dist}
+Release:       10%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -100,6 +100,10 @@ Patch40: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
 
 # Backport night light availability property (#2057154)
 Patch41: 0001-monitor-manager-Add-NightLightSupported-property-to-.patch
+
+# Don't add common modes if panel already has (#2125032)
+Patch42: 0001-output-kms-Add-more-heuristics-to-decide-when-to-off.patch
+Patch43: 0002-output-kms-Don-t-attemp-to-add-common-modes-on-conne.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -247,6 +251,10 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Thu Oct 20 2022 Jonas Ådahl <jadahl@redhat.com>) - 40.9-10
+- Don't add common modes if panel already has
+  Resolves: #2125032
+
 * Tue Aug 16 2022 Jonas Ådahl <jadahl@redhat.com>) - 40.9-9
 - Backport night light availability property
   Resolves: #2057154
