@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       3.28.3
-Release:       31%{?dist}
+Release:       32%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -177,6 +177,9 @@ Patch701: 0001-idle-monitor-NULL-check-cached-InhibitedActions-prop.patch
 # Fix race condition causing stuck pointer grabs (rhbz#2054507)
 Patch702: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
 
+# Fix _NET_WM_FRAME_DRAWN timestamps when overflow occurs (rhbz#2128996)
+Patch703: 0001-compositor-Make-sure-_NET_WM_FRAME_DRAWN-timestamp-h.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -332,6 +335,10 @@ glib-compile-schemas %{_datadir}/glib-2.0/schemas &> /dev/null || :
 %{_libdir}/pkgconfig/*
 
 %changelog
+* Wed Jul 27 2022 Jonas Ådahl <jadahl@redhat.com> - 3.28.3-32
+- Fix _NET_WM_FRAME_DRAWN timestamps when overflow occurs
+  Resolves: #2128996
+
 * Mon Apr 25 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.28.3-31
 - Fix race condition causing stuck pointer grabs
   Resolves: #2054507
