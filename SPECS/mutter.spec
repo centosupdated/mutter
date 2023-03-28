@@ -10,7 +10,7 @@
 
 Name:          mutter
 Version:       40.9
-Release:       9%{?dist}
+Release:       14%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -100,6 +100,16 @@ Patch40: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
 
 # Backport night light availability property (#2057154)
 Patch41: 0001-monitor-manager-Add-NightLightSupported-property-to-.patch
+
+# Don't add common modes if panel already has (#2125032)
+Patch42: 0001-output-kms-Add-more-heuristics-to-decide-when-to-off.patch
+Patch43: 0002-output-kms-Don-t-attemp-to-add-common-modes-on-conne.patch
+
+Patch44: 0001-backends-Only-apply-EDID-based-tablet-mapping-heuris.patch
+
+# Allow starting headless again (#2116363)
+Patch45: 0001-gpu-kms-Report-that-we-can-have-outputs-if-we-have-c.patch
+Patch46: 0001-clutter-text-Don-t-query-preferred-size-without-allo.patch
 
 BuildRequires: chrpath
 BuildRequires: pango-devel
@@ -191,6 +201,7 @@ behaviors to meet the needs of the environment.
 %package devel
 Summary: Development package for %{name}
 Requires: %{name}%{?_isa} = %{version}-%{release}
+Requires: mesa-libEGL-devel
 
 %description devel
 Header files and libraries for developing Mutter plugins. Also includes
@@ -247,6 +258,26 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed Feb 01 2023 Jonas Ådahl <jadahl@redhat.com>) - 40.9-14
+- Allow starting headless again
+  Resolves: #2116363
+
+* Tue Jan 03 2023 Carlos Garnacho <cgarnach@redhat.com>) - 40.9-13
+- Do not apply EDID mapping heuristics to non-integrated tablets
+  Resolves: #2047341
+
+* Tue Dec 06 2022 Jonas Ådahl <jadahl@redhat.com>) - 40.9-12
+- Add missing dependency for mutter-devel
+  Resolves: #2004832
+
+* Tue Dec 06 2022 Olivier Fourdan <ofourdan@redhat.com> - 40.9-11
+- Fix downstream synaptics patches breaking xdmcp
+  Resolves: #2092452
+
+* Thu Oct 20 2022 Jonas Ådahl <jadahl@redhat.com>) - 40.9-10
+- Don't add common modes if panel already has
+  Resolves: #2125032
+
 * Tue Aug 16 2022 Jonas Ådahl <jadahl@redhat.com>) - 40.9-9
 - Backport night light availability property
   Resolves: #2057154
@@ -315,7 +346,7 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 - Fixes a race in wl_seat capabilities
   Resolves: #2003032
 
-* Wed Aug 27 2021 Florian Müllner <fmuellner@redhat.com> - 40.4-2
+* Fri Aug 27 2021 Florian Müllner <fmuellner@redhat.com> - 40.4-2
 - Remove firstboot(windowmanager) provide
   Resolves: #1975355
 
