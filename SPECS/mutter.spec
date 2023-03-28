@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       65%{?dist}
+Release:       68%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -204,6 +204,12 @@ Patch527: 0001-compositor-Make-sure-_NET_WM_FRAME_DRAWN-timestamp-h.patch
 # Fix race condition causing stuck pointer grabs (#2090168)
 Patch528: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
 
+# Downgrade assert to warning (#2089311)
+Patch529: 0001-workspace-Downgrade-assert-to-warning-when-adding-wi.patch
+
+# Don't add common modes if panel already has (#2125031)
+Patch530: 0001-output-kms-Add-more-heuristics-to-decide-when-to-off.patch
+
 BuildRequires: chrpath
 BuildRequires: pango-devel
 BuildRequires: startup-notification-devel
@@ -345,6 +351,18 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed Dec 21 2022 Olivier Fourdan <ofourdan@redhat.com> - 3.32.2-68
+- Fix downstream synaptics patches breaking xdmcp
+  Resolves: #2092450
+
+* Thu Oct 20 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-67
+- Don't add common modes if panel already has
+  Resolves: #2125031
+
+* Mon Aug 29 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-66
+- Downgrade assert to warning
+  Resolves: #2089311
+
 * Mon Jun 27 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-65
 - Fix race condition causing stuck pointer grabs
   Resolves: #2090168
