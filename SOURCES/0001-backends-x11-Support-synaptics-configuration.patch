@@ -1,4 +1,4 @@
-From 471174ba6cf517baf8ff73e903202e1c73b6ec74 Mon Sep 17 00:00:00 2001
+From 01803de944153694501cb64bb4250ba76ed945f5 Mon Sep 17 00:00:00 2001
 From: Carlos Garnacho <carlosg@gnome.org>
 Date: Thu, 19 Jan 2017 15:03:41 +0100
 Subject: [PATCH] backends/x11: Support synaptics configuration
@@ -6,11 +6,11 @@ Subject: [PATCH] backends/x11: Support synaptics configuration
 The code is taken mostly as-is from g-s-d, so we can drag the
 dead horse a bit longer.
 ---
- src/backends/x11/meta-input-settings-x11.c | 268 +++++++++++++++++++++
- 1 file changed, 268 insertions(+)
+ src/backends/x11/meta-input-settings-x11.c | 267 +++++++++++++++++++++
+ 1 file changed, 267 insertions(+)
 
 diff --git a/src/backends/x11/meta-input-settings-x11.c b/src/backends/x11/meta-input-settings-x11.c
-index 89f07ee1f..051a1c605 100644
+index 89f07ee1f..b2f5ca060 100644
 --- a/src/backends/x11/meta-input-settings-x11.c
 +++ b/src/backends/x11/meta-input-settings-x11.c
 @@ -26,6 +26,7 @@
@@ -21,7 +21,7 @@ index 89f07ee1f..051a1c605 100644
  #include <string.h>
  #include <X11/Xatom.h>
  #include <X11/extensions/XInput2.h>
-@@ -162,6 +163,180 @@ change_property (ClutterInputDevice *device,
+@@ -162,6 +163,179 @@ change_property (ClutterInputDevice *device,
    meta_XFree (data_ret);
  }
  
@@ -45,7 +45,6 @@ index 89f07ee1f..051a1c605 100644
 +                                  gboolean            left_handed)
 +{
 +  MetaDisplay *display = meta_get_display ();
-+  MetaX11Display *x11_display = display ? display->x11_display : NULL;
 +  MetaBackend *backend = meta_get_backend ();
 +  Display *xdisplay = meta_backend_x11_get_xdisplay (META_BACKEND_X11 (backend));
 +  XDevice *xdevice;
@@ -69,8 +68,7 @@ index 89f07ee1f..051a1c605 100644
 +                   XA_INTEGER, 8, tap_action, 7);
 +  meta_XFree (tap_action);
 +
-+  if (x11_display)
-+    meta_x11_error_trap_push (x11_display);
++  clutter_x11_trap_x_errors();
 +  buttons = g_new (guchar, buttons_capacity);
 +  n_buttons = XGetDeviceButtonMapping (xdisplay, xdevice,
 +                                       buttons, buttons_capacity);
@@ -90,7 +88,7 @@ index 89f07ee1f..051a1c605 100644
 +  XSetDeviceButtonMapping (xdisplay, xdevice, buttons, n_buttons);
 +  g_free (buttons);
 +
-+  if (x11_display && meta_x11_error_trap_pop_with_return (x11_display))
++  if (clutter_x11_untrap_x_errors())
 +    {
 +      g_warning ("Could not set synaptics touchpad left-handed for %s",
 +                 clutter_input_device_get_device_name (device));
@@ -105,7 +103,6 @@ index 89f07ee1f..051a1c605 100644
 +                        gdouble             speed)
 +{
 +  MetaDisplay *display = meta_get_display ();
-+  MetaX11Display *x11_display = display ? display->x11_display : NULL;
 +  MetaBackend *backend = meta_get_backend ();
 +  Display *xdisplay = meta_backend_x11_get_xdisplay (META_BACKEND_X11 (backend));
 +  XDevice *xdevice;
@@ -118,7 +115,10 @@ index 89f07ee1f..051a1c605 100644
 +  if (!xdevice)
 +    return;
 +  /* Get the list of feedbacks for the device */
++  clutter_x11_trap_x_errors();
 +  states = XGetFeedbackControl (xdisplay, xdevice, &num_feedbacks);
++  if (clutter_x11_untrap_x_errors())
++    return;
 +  if (!states)
 +    return;
 +
@@ -163,8 +163,7 @@ index 89f07ee1f..051a1c605 100644
 +      denominator = -1;
 +    }
 +
-+  if (x11_display)
-+    meta_x11_error_trap_push (x11_display);
++  clutter_x11_trap_x_errors();
 +
 +  state = (XFeedbackState *) states;
 +
@@ -189,7 +188,7 @@ index 89f07ee1f..051a1c605 100644
 +      state = (XFeedbackState *) ((char *) state + state->length);
 +    }
 +
-+  if (x11_display && meta_x11_error_trap_pop_with_return (x11_display))
++  if (clutter_x11_untrap_x_errors())
 +    {
 +      g_warning ("Could not set synaptics touchpad acceleration for %s",
 +                 clutter_input_device_get_device_name (device));
@@ -202,7 +201,7 @@ index 89f07ee1f..051a1c605 100644
  static void
  meta_input_settings_x11_set_send_events (MetaInputSettings        *settings,
                                           ClutterInputDevice       *device,
-@@ -170,6 +345,13 @@ meta_input_settings_x11_set_send_events (MetaInputSettings        *settings,
+@@ -170,6 +344,13 @@ meta_input_settings_x11_set_send_events (MetaInputSettings        *settings,
    guchar values[2] = { 0 }; /* disabled, disabled-on-external-mouse */
    guchar *available;
  
@@ -216,7 +215,7 @@ index 89f07ee1f..051a1c605 100644
    available = get_property (device, "libinput Send Events Modes Available",
                              XA_INTEGER, 8, 2);
    if (!available)
-@@ -222,6 +404,12 @@ meta_input_settings_x11_set_speed (MetaInputSettings  *settings,
+@@ -222,6 +403,12 @@ meta_input_settings_x11_set_speed (MetaInputSettings  *settings,
    Display *xdisplay = meta_backend_x11_get_xdisplay (META_BACKEND_X11 (backend));
    gfloat value = speed;
  
@@ -229,7 +228,7 @@ index 89f07ee1f..051a1c605 100644
    change_property (device, "libinput Accel Speed",
                     XInternAtom (xdisplay, "FLOAT", False),
                     32, &value, 1);
-@@ -248,6 +436,19 @@ meta_input_settings_x11_set_left_handed (MetaInputSettings  *settings,
+@@ -248,6 +435,19 @@ meta_input_settings_x11_set_left_handed (MetaInputSettings  *settings,
    else
      {
        value = enabled ? 1 : 0;
@@ -249,7 +248,7 @@ index 89f07ee1f..051a1c605 100644
        change_property (device, "libinput Left Handed Enabled",
                         XA_INTEGER, 8, &value, 1);
      }
-@@ -271,6 +472,20 @@ meta_input_settings_x11_set_tap_enabled (MetaInputSettings  *settings,
+@@ -271,6 +471,20 @@ meta_input_settings_x11_set_tap_enabled (MetaInputSettings  *settings,
  {
    guchar value = (enabled) ? 1 : 0;
  
@@ -270,7 +269,7 @@ index 89f07ee1f..051a1c605 100644
    change_property (device, "libinput Tapping Enabled",
                     XA_INTEGER, 8, &value, 1);
  }
-@@ -293,6 +508,27 @@ meta_input_settings_x11_set_invert_scroll (MetaInputSettings  *settings,
+@@ -293,6 +507,27 @@ meta_input_settings_x11_set_invert_scroll (MetaInputSettings  *settings,
  {
    guchar value = (inverted) ? 1 : 0;
  
@@ -298,7 +297,7 @@ index 89f07ee1f..051a1c605 100644
    change_property (device, "libinput Natural Scrolling Enabled",
                     XA_INTEGER, 8, &value, 1);
  }
-@@ -306,6 +542,22 @@ meta_input_settings_x11_set_edge_scroll (MetaInputSettings            *settings,
+@@ -306,6 +541,22 @@ meta_input_settings_x11_set_edge_scroll (MetaInputSettings            *settings,
    guchar *current = NULL;
    guchar *available = NULL;
  
@@ -321,7 +320,7 @@ index 89f07ee1f..051a1c605 100644
    available = get_property (device, "libinput Scroll Methods Available",
                              XA_INTEGER, 8, SCROLL_METHOD_NUM_FIELDS);
    if (!available || !available[SCROLL_METHOD_FIELD_EDGE])
-@@ -335,6 +587,22 @@ meta_input_settings_x11_set_two_finger_scroll (MetaInputSettings            *set
+@@ -335,6 +586,22 @@ meta_input_settings_x11_set_two_finger_scroll (MetaInputSettings            *set
    guchar *current = NULL;
    guchar *available = NULL;
  
@@ -345,5 +344,5 @@ index 89f07ee1f..051a1c605 100644
                              XA_INTEGER, 8, SCROLL_METHOD_NUM_FIELDS);
    if (!available || !available[SCROLL_METHOD_FIELD_2FG])
 -- 
-2.21.0
+2.36.1
 

@@ -8,7 +8,7 @@
 
 Name:          mutter
 Version:       3.32.2
-Release:       67%{?dist}
+Release:       68%{?dist}
 Summary:       Window and compositing manager based on Clutter
 
 License:       GPLv2+
@@ -207,7 +207,7 @@ Patch528: 0001-events-Pass-CurrentTime-to-XIAllowEvents-when-unfree.patch
 # Downgrade assert to warning (#2089311)
 Patch529: 0001-workspace-Downgrade-assert-to-warning-when-adding-wi.patch
 
-# Don't add common modes if panel already has (#2136746)
+# Don't add common modes if panel already has (#2125031)
 Patch530: 0001-output-kms-Add-more-heuristics-to-decide-when-to-off.patch
 
 BuildRequires: chrpath
@@ -351,9 +351,13 @@ desktop-file-validate %{buildroot}/%{_datadir}/applications/%{name}.desktop
 %{_datadir}/mutter-%{mutter_api_version}/tests
 
 %changelog
+* Wed Dec 21 2022 Olivier Fourdan <ofourdan@redhat.com> - 3.32.2-68
+- Fix downstream synaptics patches breaking xdmcp
+  Resolves: #2092450
+
 * Thu Oct 20 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-67
 - Don't add common modes if panel already has
-  Resolves: #2136746
+  Resolves: #2125031
 
 * Mon Aug 29 2022 Jonas Ådahl <jadahl@redhat.com>) - 3.32.2-66
 - Downgrade assert to warning
